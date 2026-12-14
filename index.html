@@ -273,7 +273,7 @@
 
   <script>
     const SUPABASE_URL = "https://dauqmytfluosojmooayy.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhdXFteXRmbHVvc29qbW9vYXl5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzAwODMyODAsImV4cCI6MjA4NTY1OTI4MH0.pQ5bWaqY-gHPS_s3a5f6rD3m2vV6Q5k9mY7x8z0w1a4";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_W5gUYtEW7ndZ1mGLrZsjig_p3mvF2zj";
     const REQUIRED_INVITE_CODE = "zfly2026";
 
     let supabaseClient = null;
@@ -282,7 +282,7 @@
 
     function getClient() {
       if (!supabaseClient && window.supabase && typeof window.supabase.createClient === "function") {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       }
       return supabaseClient;
     }
