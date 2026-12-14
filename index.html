@@ -30,14 +30,14 @@
       padding: 16px;
     }
     .wrap {
-      max-width: 540px;
+      max-width: 640px;
       margin: 0 auto;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .badge {
       background: var(--accent);
@@ -59,26 +59,38 @@
       font-size: 13px;
     }
     .card {
+      position: relative;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
+      padding-bottom: 44px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      margin-bottom: 14px;
+    }
+    .hub-card {
+      padding-bottom: 16px;
     }
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-bottom: 14px;
     }
+    .hub-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 4px;
+    }
     .tab-btn {
-      padding: 11px 12px;
+      padding: 10px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
       font-weight: 600;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
     }
     .tab-btn.active {
@@ -101,13 +113,13 @@
       font-size: 15px;
     }
     input, select {
-      padding: 11px 12px;
+      padding: 10px 12px;
       border: 1px solid var(--border);
       background: #0d1526;
       color: var(--text);
     }
     button.primary {
-      padding: 12px 14px;
+      padding: 11px 14px;
       border: none;
       background: var(--accent);
       color: #041019;
@@ -120,13 +132,53 @@
       color: #ffffff;
     }
     button.secondary {
-      padding: 9px 12px;
+      padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
       font-weight: 600;
+      font-size: 13px;
       cursor: pointer;
+    }
+    .admin-corner-btn {
+      position: absolute;
+      right: 14px;
+      bottom: 10px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 6px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .admin-corner-btn:hover {
+      color: var(--text);
+    }
+    .login-admin-panel {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+    .admin-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .admin-bar input {
+      flex: 1 1 170px;
+      width: auto;
+    }
+    .admin-bar button {
+      width: auto;
+      margin-top: 0;
     }
     .error-box {
       display: none;
@@ -160,7 +212,7 @@
       padding: 10px 12px;
       border-radius: 10px;
       background: var(--card-2);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       font-size: 14px;
     }
     .meta-label {
@@ -171,11 +223,53 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .top-bar h2 {
       margin: 0;
       font-size: 18px;
+    }
+    .member-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .member-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 166, 242, 0.18);
+      color: #7dd3fc;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .edit-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .edit-grid .full {
+      grid-column: 1 / -1;
+    }
+    .muted-note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    hr.soft {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 12px 0;
     }
   </style>
 </head>
@@ -185,18 +279,18 @@
       <div class="badge">Z-FLY</div>
       <div>
         <h1>Paragliding Hub</h1>
-        <p>Crew Check-In &amp; Pilot Roster</p>
+        <p>Crew Check-In, Roster &amp; Admin</p>
       </div>
     </div>
 
+    <div id="errorBox" class="error-box"></div>
+    <div id="okBox" class="ok-box"></div>
+
     <div id="authCard" class="card">
       <div class="tabs">
-        <button id="tabSignIn" type="button" class="tab-btn active" onclick="switchMode('signin')">Sign In</button>
-        <button id="tabJoin" type="button" class="tab-btn" onclick="switchMode('join')">Join with Invite</button>
+        <button id="tabSignIn" type="button" class="tab-btn active" onclick="switchAuthMode('signin')">Sign In</button>
+        <button id="tabJoin" type="button" class="tab-btn" onclick="switchAuthMode('join')">Join with Invite</button>
       </div>
-
-      <div id="errorBox" class="error-box"></div>
-      <div id="okBox" class="ok-box"></div>
 
       <form id="signInForm" onsubmit="handleSignIn(event)">
         <div class="field">
@@ -241,32 +335,98 @@
         </div>
         <button id="joinBtn" type="submit" class="primary">Claim Pilot ID &amp; Join</button>
       </form>
+
+      <div id="loginAdminPanel" class="login-admin-panel hidden">
+        <div class="top-bar">
+          <strong style="font-size: 14px;">Admin Passcode</strong>
+          <span class="muted-note" id="loginAdminStateText">Locked</span>
+        </div>
+
+        <div class="admin-bar">
+          <input id="loginAdminUnlockInput" type="password" placeholder="Enter your admin passcode" />
+          <button type="button" class="primary" onclick="unlockAdminFrom('loginAdminUnlockInput')">Unlock</button>
+          <button type="button" class="secondary" onclick="lockAdmin()">Lock</button>
+        </div>
+
+        <div class="admin-bar">
+          <input id="loginAdminSetInput" type="password" placeholder="Set or change your admin passcode" />
+          <button type="button" class="secondary" onclick="saveAdminPasscodeFrom('loginAdminSetInput')">Save Passcode</button>
+        </div>
+      </div>
+
+      <button type="button" class="admin-corner-btn" onclick="toggleLoginAdminPanel()">Admin</button>
     </div>
 
-    <div id="hubCard" class="card hidden">
-      <div class="top-bar">
-        <h2>Pilot Active</h2>
-        <button type="button" class="secondary" onclick="handleSignOut()">Sign Out</button>
+    <div id="hubShell" class="hidden">
+      <div class="card hub-card">
+        <div class="top-bar">
+          <div>
+            <h2 id="headerPilotTitle">Pilot Active</h2>
+            <div class="muted-note" id="headerAdminBadge">Standard Access</div>
+          </div>
+          <button type="button" class="secondary" onclick="handleSignOut()">Sign Out</button>
+        </div>
+
+        <div class="hub-tabs">
+          <button id="hubTabProfile" type="button" class="tab-btn active" onclick="switchHubTab('profile')">My Profile</button>
+          <button id="hubTabRoster" type="button" class="tab-btn" onclick="switchHubTab('roster')">Roster &amp; Admin</button>
+          <button id="hubTabWind" type="button" class="tab-btn" onclick="switchHubTab('wind')">Launch &amp; Wind</button>
+        </div>
       </div>
-      <div class="meta-row">
-        <span class="meta-label">Member ID</span>
-        <strong id="outMemberCode">-</strong>
+
+      <div id="tabPanelProfile" class="card hub-card">
+        <div class="meta-row">
+          <span class="meta-label">Member ID</span>
+          <strong id="outMemberCode">-</strong>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Callsign / Name</span>
+          <strong id="outName">-</strong>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Status</span>
+          <strong id="outRole">-</strong>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Wing / Rating</span>
+          <strong id="outWing">-</strong>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Email</span>
+          <strong id="outEmail">-</strong>
+        </div>
       </div>
-      <div class="meta-row">
-        <span class="meta-label">Callsign / Name</span>
-        <strong id="outName">-</strong>
+
+      <div id="tabPanelRoster" class="card hub-card hidden">
+        <div class="top-bar">
+          <h2>Crew Roster &amp; Admin Controls</h2>
+          <button type="button" class="secondary" onclick="loadRoster()">Refresh Roster</button>
+        </div>
+
+        <div class="admin-bar">
+          <input id="adminPassInput" type="password" placeholder="Enter your admin passcode" />
+          <button type="button" class="primary" onclick="unlockAdminFrom('adminPassInput')">Unlock Admin</button>
+          <button type="button" class="secondary" onclick="lockAdmin()">Lock</button>
+        </div>
+
+        <div class="admin-bar">
+          <input id="newAdminPassInput" type="password" placeholder="Set or change your admin passcode" />
+          <button type="button" class="secondary" onclick="saveAdminPasscodeFrom('newAdminPassInput')">Save Passcode</button>
+        </div>
+
+        <p class="muted-note">
+          Passcode status: <strong id="passcodeConfiguredText">Not set yet</strong> · Edit mode: <strong id="adminStatusText">Locked (View Only)</strong>
+        </p>
+
+        <hr class="soft" />
+        <div id="rosterList"></div>
       </div>
-      <div class="meta-row">
-        <span class="meta-label">Status</span>
-        <strong id="outRole">-</strong>
-      </div>
-      <div class="meta-row">
-        <span class="meta-label">Wing / Rating</span>
-        <strong id="outWing">-</strong>
-      </div>
-      <div class="meta-row">
-        <span class="meta-label">Email</span>
-        <strong id="outEmail">-</strong>
+
+      <div id="tabPanelWind" class="card hub-card hidden">
+        <h2>Launch Sites &amp; Live Wind</h2>
+        <p class="muted-note">
+          Next step once you confirm this login admin unlock works: we'll wire live wind speed, gusts, and direction here.
+        </p>
       </div>
     </div>
   </div>
@@ -275,16 +435,31 @@
     const SUPABASE_URL = "https://dauqmytfluosojmooayy.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_W5gUYtEW7ndZ1mGLrZsjig_p3mvF2zj";
     const REQUIRED_INVITE_CODE = "zfly2026";
+    const PASSCODE_STORAGE_KEY = "zfly_custom_admin_passcode_v1";
 
     let supabaseClient = null;
     let currentUser = null;
     let currentProfile = null;
+    let rosterMembers = [];
+    let adminUnlocked = false;
 
     function getClient() {
       if (!supabaseClient && window.supabase && typeof window.supabase.createClient === "function") {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       }
       return supabaseClient;
+    }
+
+    function getSavedPasscode() {
+      return localStorage.getItem(PASSCODE_STORAGE_KEY) || "";
+    }
+
+    function setSavedPasscode(val) {
+      if (!val) {
+        localStorage.removeItem(PASSCODE_STORAGE_KEY);
+      } else {
+        localStorage.setItem(PASSCODE_STORAGE_KEY, val);
+      }
     }
 
     function showError(msg) {
@@ -309,7 +484,22 @@
       box.style.display = "block";
     }
 
-    function switchMode(mode) {
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toggleLoginAdminPanel() {
+      showError("");
+      showOk("");
+      document.getElementById("loginAdminPanel").classList.toggle("hidden");
+      updateAdminUI();
+    }
+
+    function switchAuthMode(mode) {
       const isJoin = mode === "join";
       document.getElementById("tabSignIn").classList.toggle("active", !isJoin);
       document.getElementById("tabJoin").classList.toggle("active", isJoin);
@@ -319,19 +509,242 @@
       showOk("");
     }
 
-    function renderHub(profile) {
-      document.getElementById("authCard").classList.add("hidden");
-      document.getElementById("hubCard").classList.remove("hidden");
+    function switchHubTab(tabName) {
+      const isProfile = tabName === "profile";
+      const isRoster = tabName === "roster";
+      const isWind = tabName === "wind";
+
+      document.getElementById("hubTabProfile").classList.toggle("active", isProfile);
+      document.getElementById("hubTabRoster").classList.toggle("active", isRoster);
+      document.getElementById("hubTabWind").classList.toggle("active", isWind);
+
+      document.getElementById("tabPanelProfile").classList.toggle("hidden", !isProfile);
+      document.getElementById("tabPanelRoster").classList.toggle("hidden", !isRoster);
+      document.getElementById("tabPanelWind").classList.toggle("hidden", !isWind);
+
+      showError("");
+      showOk("");
+
+      if (isRoster) {
+        loadRoster();
+      }
+    }
+
+    function updateAdminUI() {
+      const hasAdminRole = String(currentProfile?.role || "").toLowerCase() === "admin";
+      const canEdit = adminUnlocked || hasAdminRole;
+      const hasCustomPass = Boolean(getSavedPasscode());
+
+      const loginStateEl = document.getElementById("loginAdminStateText");
+      if (loginStateEl) {
+        loginStateEl.textContent = canEdit ? "Unlocked" : (hasCustomPass ? "Locked" : "No passcode set");
+      }
+
+      const passStatusEl = document.getElementById("passcodeConfiguredText");
+      if (passStatusEl) {
+        passStatusEl.textContent = hasCustomPass ? "Custom passcode set" : "Not set yet";
+      }
+
+      const headerBadgeEl = document.getElementById("headerAdminBadge");
+      if (headerBadgeEl) {
+        headerBadgeEl.textContent = canEdit ? "Admin Edit Mode Active" : "Standard Pilot Access";
+      }
+
+      const statusTextEl = document.getElementById("adminStatusText");
+      if (statusTextEl) {
+        statusTextEl.textContent = canEdit ? "Unlocked (Can Edit Members)" : "Locked (View Only)";
+      }
+
+      renderRoster();
+    }
+
+    function saveAdminPasscodeFrom(inputId) {
+      showError("");
+      showOk("");
+
+      const inputEl = document.getElementById(inputId);
+      const nextPass = (inputEl?.value || "").trim();
+      if (nextPass.length < 4) {
+        return showError("Enter an admin passcode of at least 4 characters.");
+      }
+
+      setSavedPasscode(nextPass);
+      adminUnlocked = true;
+      if (inputEl) inputEl.value = "";
+      showOk("Your admin passcode is saved and admin edit mode is unlocked.");
+      updateAdminUI();
+    }
+
+    function unlockAdminFrom(inputId) {
+      showError("");
+      showOk("");
+
+      const saved = getSavedPasscode();
+      const inputEl = document.getElementById(inputId);
+      const entered = inputEl?.value || "";
+
+      if (!saved) {
+        return showError("No admin passcode set yet. Set your own passcode below first.");
+      }
+
+      if (entered === saved) {
+        adminUnlocked = true;
+        if (inputEl) inputEl.value = "";
+        showOk("Admin edit mode unlocked.");
+        updateAdminUI();
+      } else {
+        showError("That passcode doesn't match your saved admin passcode.");
+      }
+    }
+
+    function lockAdmin() {
+      adminUnlocked = false;
+      showOk("Admin edit mode locked.");
+      updateAdminUI();
+    }
+
+    function renderProfile(profile) {
+      document.getElementById("headerPilotTitle").textContent = `Pilot Active · ${profile.display_name || "Pilot"}`;
       document.getElementById("outMemberCode").textContent = profile.member_code || "-";
       document.getElementById("outName").textContent = profile.display_name || "-";
       document.getElementById("outRole").textContent = profile.role || "-";
       document.getElementById("outWing").textContent = profile.wing_rating || "-";
       document.getElementById("outEmail").textContent = profile.email || currentUser?.email || "-";
+      updateAdminUI();
+    }
+
+    function renderHub() {
+      document.getElementById("authCard").classList.add("hidden");
+      document.getElementById("hubShell").classList.remove("hidden");
+      renderProfile(currentProfile);
     }
 
     function renderAuth() {
-      document.getElementById("hubCard").classList.add("hidden");
+      document.getElementById("hubShell").classList.add("hidden");
       document.getElementById("authCard").classList.remove("hidden");
+      updateAdminUI();
+    }
+
+    function renderRoster() {
+      const container = document.getElementById("rosterList");
+      if (!container) return;
+
+      if (!rosterMembers.length) {
+        container.innerHTML = `<p class="muted-note">No member profiles found yet.</p>`;
+        return;
+      }
+
+      const hasAdminRole = String(currentProfile?.role || "").toLowerCase() === "admin";
+      const canEdit = adminUnlocked || hasAdminRole;
+
+      container.innerHTML = rosterMembers.map((m) => {
+        const safeId = escapeHtml(m.id);
+        const safeName = escapeHtml(m.display_name || "");
+        const safeCode = escapeHtml(m.member_code || "");
+        const safeRole = escapeHtml(m.role || "trainee");
+        const safeWing = escapeHtml(m.wing_rating || "");
+        const safeEmail = escapeHtml(m.email || "");
+
+        if (!canEdit) {
+          return `
+            <div class="member-card">
+              <div class="member-head">
+                <strong>${safeName || "Unnamed Pilot"}</strong>
+                <span class="pill">${safeRole}</span>
+              </div>
+              <div class="muted-note">ID: <strong>${safeCode}</strong> · Wing/Rating: <strong>${safeWing || "-"}</strong></div>
+              <div class="muted-note">Email: ${safeEmail || "-"}</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="member-card">
+            <div class="member-head">
+              <strong>${safeName || "Unnamed Pilot"}</strong>
+              <span class="pill">${safeCode || "NO-ID"}</span>
+            </div>
+            <div class="muted-note">Email: ${safeEmail || "-"}</div>
+            <div class="edit-grid">
+              <div>
+                <label>Callsign / Name</label>
+                <input id="name-${safeId}" type="text" value="${safeName}" />
+              </div>
+              <div>
+                <label>Member ID</label>
+                <input id="code-${safeId}" type="text" value="${safeCode}" />
+              </div>
+              <div>
+                <label>Role</label>
+                <select id="role-${safeId}">
+                  <option value="trainee" ${safeRole === "trainee" ? "selected" : ""}>trainee</option>
+                  <option value="pilot" ${safeRole === "pilot" ? "selected" : ""}>pilot</option>
+                  <option value="instructor" ${safeRole === "instructor" ? "selected" : ""}>instructor</option>
+                  <option value="admin" ${safeRole === "admin" ? "selected" : ""}>admin</option>
+                </select>
+              </div>
+              <div>
+                <label>Wing / Rating</label>
+                <input id="wing-${safeId}" type="text" value="${safeWing}" />
+              </div>
+              <div class="full">
+                <button type="button" class="primary" onclick="saveMember('${safeId}')">Save Member Changes</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadRoster() {
+      const client = getClient();
+      if (!client) return;
+
+      const { data, error } = await client
+        .from("zfly_profiles")
+        .select("*")
+        .order("display_name", { ascending: true });
+
+      if (error) {
+        showError(error.message || "Could not load crew roster.");
+        return;
+      }
+
+      rosterMembers = data || [];
+      renderRoster();
+    }
+
+    async function saveMember(memberId) {
+      const client = getClient();
+      if (!client) return;
+
+      showError("");
+      showOk("");
+
+      const display_name = document.getElementById(`name-${memberId}`)?.value.trim() || "";
+      const member_code = document.getElementById(`code-${memberId}`)?.value.trim() || "";
+      const role = document.getElementById(`role-${memberId}`)?.value || "trainee";
+      const wing_rating = document.getElementById(`wing-${memberId}`)?.value.trim() || "";
+
+      const { data, error } = await client
+        .from("zfly_profiles")
+        .update({ display_name, member_code, role, wing_rating })
+        .eq("id", memberId)
+        .select("*")
+        .single();
+
+      if (error) {
+        showError(error.message || "Failed to update member.");
+        return;
+      }
+
+      if (currentProfile && currentProfile.id === memberId) {
+        currentProfile = data;
+        renderProfile(currentProfile);
+      }
+
+      showOk(`Updated ${data.display_name || "member"}.`);
+      await loadRoster();
     }
 
     async function ensureProfile(user, overrides = {}) {
@@ -384,6 +797,7 @@
       if (!user) {
         currentUser = null;
         currentProfile = null;
+        adminUnlocked = false;
         renderAuth();
         return;
       }
@@ -393,7 +807,7 @@
         const profile = await ensureProfile(user, overrides);
         currentProfile = profile;
         showError("");
-        renderHub(profile);
+        renderHub();
       } catch (err) {
         showError(err.message || "Profile setup failed.");
         renderAuth();
@@ -418,7 +832,7 @@
       btn.textContent = "Signing in...";
 
       try {
-        const { data, error } = await client.auth.signInWithPassword({ email, password });
+               const { data, error } = await client.auth.signInWithPassword({ email, password });
         if (error) {
           return showError(error.message);
         }
@@ -479,7 +893,7 @@
           });
         } else {
           showOk("Account created. Check your email if confirmation is required, then sign in.");
-          switchMode("signin");
+          switchAuthMode("signin");
         }
       } finally {
         btn.disabled = false;
@@ -494,6 +908,7 @@
       }
       currentUser = null;
       currentProfile = null;
+      adminUnlocked = false;
       showError("");
       showOk("");
       renderAuth();
