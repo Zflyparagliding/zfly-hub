@@ -27,7 +27,7 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 16px;
+      padding: 14px;
     }
     .wrap {
       max-width: 640px;
@@ -36,55 +36,57 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 10px;
+      margin-bottom: 12px;
     }
     .badge {
       background: var(--accent);
       color: #041019;
       font-weight: 800;
-      padding: 8px 12px;
+      padding: 7px 11px;
       border-radius: 10px;
       letter-spacing: 0.04em;
-      font-size: 14px;
+      font-size: 13px;
     }
     .brand h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 19px;
       line-height: 1.2;
     }
     .brand p {
       margin: 2px 0 0;
       color: var(--muted);
-      font-size: 13px;
+      font-size: 12px;
     }
     .card {
       position: relative;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
-      padding-bottom: 44px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-      margin-bottom: 14px;
+      padding: 14px;
+      padding-bottom: 38px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      margin-bottom: 12px;
     }
     .hub-card {
-      padding-bottom: 16px;
+      padding-bottom: 14px;
     }
     .tabs {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .hub-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      margin-bottom: 4px;
+    }
+    .hub-tabs.has-admin {
+      grid-template-columns: repeat(3, 1fr);
     }
     .tab-btn {
-      padding: 10px 10px;
+      padding: 9px 8px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card-2);
@@ -99,58 +101,57 @@
       border-color: transparent;
     }
     .field {
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     label {
       display: block;
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     input, select, button.primary {
       width: 100%;
       border-radius: 10px;
-      font-size: 15px;
+      font-size: 14px;
     }
     input, select {
-      padding: 10px 12px;
+      padding: 9px 11px;
       border: 1px solid var(--border);
       background: #0d1526;
       color: var(--text);
     }
     button.primary {
-      padding: 11px 14px;
+      padding: 10px 12px;
       border: none;
       background: var(--accent);
       color: #041019;
       font-weight: 700;
       cursor: pointer;
-      margin-top: 4px;
     }
     button.primary:hover {
       background: var(--accent-2);
       color: #ffffff;
     }
     button.secondary {
-      padding: 8px 12px;
+      padding: 8px 11px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
       font-weight: 600;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
     }
     .admin-corner-btn {
       position: absolute;
-      right: 14px;
-      bottom: 10px;
+      right: 12px;
+      bottom: 8px;
       background: transparent;
       border: none;
       color: var(--muted);
       font-size: 12px;
       font-weight: 600;
-      padding: 4px 6px;
+      padding: 3px 6px;
       cursor: pointer;
       text-decoration: underline;
       text-underline-offset: 3px;
@@ -159,47 +160,46 @@
       color: var(--text);
     }
     .login-admin-panel {
-      margin-top: 14px;
-      padding: 12px;
+      margin-top: 12px;
+      padding: 11px;
       border-radius: 12px;
       background: var(--card-2);
       border: 1px solid var(--border);
     }
-    .admin-bar {
+    .admin-row {
       display: flex;
       gap: 8px;
       align-items: center;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
+      margin-bottom: 8px;
     }
-    .admin-bar input {
-      flex: 1 1 170px;
+    .admin-row:last-child {
+      margin-bottom: 0;
+    }
+    .admin-row input {
+      flex: 1;
       width: auto;
     }
-    .admin-bar button {
+    .admin-row button {
       width: auto;
-      margin-top: 0;
+      white-space: nowrap;
     }
-    .error-box {
+    .error-box, .ok-box {
       display: none;
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
-      background: var(--danger-bg);
-      border: 1px solid var(--danger-border);
-      color: #fecaca;
-      font-size: 14px;
+      font-size: 13px;
       margin-bottom: 12px;
       word-break: break-word;
     }
+    .error-box {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: #fecaca;
+    }
     .ok-box {
-      display: none;
-      padding: 11px 12px;
-      border-radius: 10px;
       background: var(--ok-bg);
       border: 1px solid var(--ok-border);
       color: #bbf7d0;
-      font-size: 14px;
-      margin-bottom: 12px;
     }
     .hidden {
       display: none !important;
@@ -209,11 +209,14 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: 10px;
       background: var(--card-2);
-      margin-bottom: 8px;
-      font-size: 14px;
+      margin-bottom: 7px;
+      font-size: 13px;
+    }
+    .meta-row:last-child {
+      margin-bottom: 0;
     }
     .meta-label {
       color: var(--muted);
@@ -223,28 +226,35 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .top-bar h2 {
       margin: 0;
-      font-size: 18px;
+      font-size: 17px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 6px;
     }
     .member-card {
       background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px;
+      padding: 11px;
       margin-bottom: 10px;
+    }
+    .member-card:last-child {
+      margin-bottom: 0;
     }
     .member-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
     }
     .pill {
-      font-size: 12px;
+      font-size: 11px;
       padding: 3px 8px;
       border-radius: 999px;
       background: rgba(34, 166, 242, 0.18);
@@ -263,13 +273,14 @@
     }
     .muted-note {
       color: var(--muted);
-      font-size: 13px;
+      font-size: 12px;
       line-height: 1.4;
+      margin: 0;
     }
     hr.soft {
       border: none;
       border-top: 1px solid var(--border);
-      margin: 12px 0;
+      margin: 10px 0;
     }
   </style>
 </head>
@@ -279,7 +290,7 @@
       <div class="badge">Z-FLY</div>
       <div>
         <h1>Paragliding Hub</h1>
-        <p>Crew Check-In, Roster &amp; Admin</p>
+        <p>Crew Check-In &amp; Flight Status</p>
       </div>
     </div>
 
@@ -338,19 +349,22 @@
 
       <div id="loginAdminPanel" class="login-admin-panel hidden">
         <div class="top-bar">
-          <strong style="font-size: 14px;">Admin Passcode</strong>
+          <strong style="font-size: 13px;">Admin Access</strong>
           <span class="muted-note" id="loginAdminStateText">Locked</span>
         </div>
 
-        <div class="admin-bar">
-          <input id="loginAdminUnlockInput" type="password" placeholder="Enter your admin passcode" />
-          <button type="button" class="primary" onclick="unlockAdminFrom('loginAdminUnlockInput')">Unlock</button>
+        <div id="loginUnlockSection" class="admin-row">
+          <input id="loginAdminUnlockInput" type="password" placeholder="Enter admin passcode" />
+          <button type="button" class="primary" onclick="unlockAdmin()">Unlock</button>
           <button type="button" class="secondary" onclick="lockAdmin()">Lock</button>
         </div>
 
-        <div class="admin-bar">
-          <input id="loginAdminSetInput" type="password" placeholder="Set or change your admin passcode" />
-          <button type="button" class="secondary" onclick="saveAdminPasscodeFrom('loginAdminSetInput')">Save Passcode</button>
+        <div id="loginInitialSetupSection" class="hidden">
+          <p class="muted-note" style="margin-bottom: 8px;">One-time setup: create the master admin passcode.</p>
+          <div class="admin-row">
+            <input id="initialAdminPassInput" type="password" placeholder="Create admin passcode" />
+            <button type="button" class="primary" onclick="createInitialPasscode()">Set Passcode</button>
+          </div>
         </div>
       </div>
 
@@ -362,15 +376,15 @@
         <div class="top-bar">
           <div>
             <h2 id="headerPilotTitle">Pilot Active</h2>
-            <div class="muted-note" id="headerAdminBadge">Standard Access</div>
+            <p class="muted-note" id="headerAdminBadge">Pilot Access</p>
           </div>
           <button type="button" class="secondary" onclick="handleSignOut()">Sign Out</button>
         </div>
 
-        <div class="hub-tabs">
+        <div id="hubTabBar" class="hub-tabs">
           <button id="hubTabProfile" type="button" class="tab-btn active" onclick="switchHubTab('profile')">My Profile</button>
-          <button id="hubTabRoster" type="button" class="tab-btn" onclick="switchHubTab('roster')">Roster &amp; Admin</button>
           <button id="hubTabWind" type="button" class="tab-btn" onclick="switchHubTab('wind')">Launch &amp; Wind</button>
+          <button id="hubTabRoster" type="button" class="tab-btn hidden" onclick="switchHubTab('roster')">Admin Roster</button>
         </div>
       </div>
 
@@ -397,69 +411,50 @@
         </div>
       </div>
 
+      <div id="tabPanelWind" class="card hub-card hidden">
+        <h2>Launch Sites &amp; Live Wind</h2>
+        <p class="muted-note">
+          Ready for live wind speed, gusts, and compass direction updates next.
+        </p>
+      </div>
+
       <div id="tabPanelRoster" class="card hub-card hidden">
         <div class="top-bar">
-          <h2>Crew Roster &amp; Admin Controls</h2>
-          <button type="button" class="secondary" onclick="loadRoster()">Refresh Roster</button>
+          <h2>Admin Roster</h2>
+          <div class="btn-group">
+            <button type="button" class="secondary" onclick="loadRoster()">Refresh</button>
+            <button type="button" class="secondary" onclick="lockAdmin()">Lock Admin</button>
+          </div>
         </div>
 
-        <div class="admin-bar">
-          <input id="adminPassInput" type="password" placeholder="Enter your admin passcode" />
-          <button type="button" class="primary" onclick="unlockAdminFrom('adminPassInput')">Unlock Admin</button>
-          <button type="button" class="secondary" onclick="lockAdmin()">Lock</button>
+        <div class="admin-row">
+          <input id="changePassInput" type="password" placeholder="New admin passcode (min 4 chars)" />
+          <button type="button" class="secondary" onclick="changeAdminPasscode()">Change Passcode</button>
         </div>
-
-        <div class="admin-bar">
-          <input id="newAdminPassInput" type="password" placeholder="Set or change your admin passcode" />
-          <button type="button" class="secondary" onclick="saveAdminPasscodeFrom('newAdminPassInput')">Save Passcode</button>
-        </div>
-
-        <p class="muted-note">
-          Passcode status: <strong id="passcodeConfiguredText">Not set yet</strong> · Edit mode: <strong id="adminStatusText">Locked (View Only)</strong>
-        </p>
 
         <hr class="soft" />
         <div id="rosterList"></div>
       </div>
-
-      <div id="tabPanelWind" class="card hub-card hidden">
-        <h2>Launch Sites &amp; Live Wind</h2>
-        <p class="muted-note">
-          Next step once you confirm this login admin unlock works: we'll wire live wind speed, gusts, and direction here.
-        </p>
-      </div>
     </div>
   </div>
-
-  <script>
+    <script>
     const SUPABASE_URL = "https://dauqmytfluosojmooayy.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_W5gUYtEW7ndZ1mGLrZsjig_p3mvF2zj";
     const REQUIRED_INVITE_CODE = "zfly2026";
-    const PASSCODE_STORAGE_KEY = "zfly_custom_admin_passcode_v1";
+    const SESSION_ADMIN_KEY = "zfly_verified_admin_passcode_session";
 
     let supabaseClient = null;
     let currentUser = null;
     let currentProfile = null;
     let rosterMembers = [];
-    let adminUnlocked = false;
+    let verifiedAdminPasscode = sessionStorage.getItem(SESSION_ADMIN_KEY) || "";
+    let passcodeExistsOnServer = true;
 
     function getClient() {
       if (!supabaseClient && window.supabase && typeof window.supabase.createClient === "function") {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       }
       return supabaseClient;
-    }
-
-    function getSavedPasscode() {
-      return localStorage.getItem(PASSCODE_STORAGE_KEY) || "";
-    }
-
-    function setSavedPasscode(val) {
-      if (!val) {
-        localStorage.removeItem(PASSCODE_STORAGE_KEY);
-      } else {
-        localStorage.setItem(PASSCODE_STORAGE_KEY, val);
-      }
     }
 
     function showError(msg) {
@@ -492,11 +487,24 @@
         .replace(/"/g, "&quot;");
     }
 
-    function toggleLoginAdminPanel() {
+    async function refreshPasscodeStatus() {
+      const client = getClient();
+      if (!client) return;
+      const { data, error } = await client.rpc("zfly_has_admin_passcode");
+      if (!error) {
+        passcodeExistsOnServer = Boolean(data);
+      }
+      updateAdminUI();
+    }
+
+    async function toggleLoginAdminPanel() {
       showError("");
       showOk("");
-      document.getElementById("loginAdminPanel").classList.toggle("hidden");
-      updateAdminUI();
+      const panel = document.getElementById("loginAdminPanel");
+      panel.classList.toggle("hidden");
+      if (!panel.classList.contains("hidden")) {
+        await refreshPasscodeStatus();
+      }
     }
 
     function switchAuthMode(mode) {
@@ -510,17 +518,21 @@
     }
 
     function switchHubTab(tabName) {
+      if (tabName === "roster" && !verifiedAdminPasscode) {
+        tabName = "profile";
+      }
+
       const isProfile = tabName === "profile";
-      const isRoster = tabName === "roster";
       const isWind = tabName === "wind";
+      const isRoster = tabName === "roster";
 
       document.getElementById("hubTabProfile").classList.toggle("active", isProfile);
-      document.getElementById("hubTabRoster").classList.toggle("active", isRoster);
       document.getElementById("hubTabWind").classList.toggle("active", isWind);
+      document.getElementById("hubTabRoster").classList.toggle("active", isRoster);
 
       document.getElementById("tabPanelProfile").classList.toggle("hidden", !isProfile);
-      document.getElementById("tabPanelRoster").classList.toggle("hidden", !isRoster);
       document.getElementById("tabPanelWind").classList.toggle("hidden", !isWind);
+      document.getElementById("tabPanelRoster").classList.toggle("hidden", !isRoster);
 
       showError("");
       showOk("");
@@ -531,75 +543,130 @@
     }
 
     function updateAdminUI() {
-      const hasAdminRole = String(currentProfile?.role || "").toLowerCase() === "admin";
-      const canEdit = adminUnlocked || hasAdminRole;
-      const hasCustomPass = Boolean(getSavedPasscode());
+      const isAdmin = Boolean(verifiedAdminPasscode);
 
       const loginStateEl = document.getElementById("loginAdminStateText");
       if (loginStateEl) {
-        loginStateEl.textContent = canEdit ? "Unlocked" : (hasCustomPass ? "Locked" : "No passcode set");
+        loginStateEl.textContent = isAdmin ? "Unlocked" : (passcodeExistsOnServer ? "Locked" : "Setup Needed");
       }
 
-      const passStatusEl = document.getElementById("passcodeConfiguredText");
-      if (passStatusEl) {
-        passStatusEl.textContent = hasCustomPass ? "Custom passcode set" : "Not set yet";
+      const unlockSec = document.getElementById("loginUnlockSection");
+      const setupSec = document.getElementById("loginInitialSetupSection");
+      if (unlockSec && setupSec) {
+        unlockSec.classList.toggle("hidden", !passcodeExistsOnServer);
+        setupSec.classList.toggle("hidden", passcodeExistsOnServer);
       }
 
       const headerBadgeEl = document.getElementById("headerAdminBadge");
       if (headerBadgeEl) {
-        headerBadgeEl.textContent = canEdit ? "Admin Edit Mode Active" : "Standard Pilot Access";
+        headerBadgeEl.textContent = isAdmin ? "Admin Mode Unlocked" : "Pilot Access";
       }
 
-      const statusTextEl = document.getElementById("adminStatusText");
-      if (statusTextEl) {
-        statusTextEl.textContent = canEdit ? "Unlocked (Can Edit Members)" : "Locked (View Only)";
+      const tabBar = document.getElementById("hubTabBar");
+      const rosterBtn = document.getElementById("hubTabRoster");
+      if (tabBar && rosterBtn) {
+        tabBar.classList.toggle("has-admin", isAdmin);
+        rosterBtn.classList.toggle("hidden", !isAdmin);
       }
 
-      renderRoster();
+      if (!isAdmin) {
+        rosterMembers = [];
+        const rosterPanel = document.getElementById("tabPanelRoster");
+        if (rosterPanel && !rosterPanel.classList.contains("hidden")) {
+          switchHubTab("profile");
+        }
+      }
     }
 
-    function saveAdminPasscodeFrom(inputId) {
+    async function createInitialPasscode() {
       showError("");
       showOk("");
+      const client = getClient();
+      if (!client) return;
 
-      const inputEl = document.getElementById(inputId);
-      const nextPass = (inputEl?.value || "").trim();
+      const nextPass = (document.getElementById("initialAdminPassInput")?.value || "").trim();
       if (nextPass.length < 4) {
         return showError("Enter an admin passcode of at least 4 characters.");
       }
 
-      setSavedPasscode(nextPass);
-      adminUnlocked = true;
-      if (inputEl) inputEl.value = "";
-      showOk("Your admin passcode is saved and admin edit mode is unlocked.");
+      const { error } = await client.rpc("zfly_set_admin_passcode", {
+        p_current_passcode: "",
+        p_new_passcode: nextPass
+      });
+
+      if (error) {
+        return showError(error.message || "Could not set initial passcode.");
+      }
+
+      verifiedAdminPasscode = nextPass;
+      sessionStorage.setItem(SESSION_ADMIN_KEY, nextPass);
+      passcodeExistsOnServer = true;
+      document.getElementById("initialAdminPassInput").value = "";
+      showOk("Master admin passcode saved and admin mode unlocked.");
       updateAdminUI();
     }
 
-    function unlockAdminFrom(inputId) {
+    async function unlockAdmin() {
       showError("");
       showOk("");
+      const client = getClient();
+      if (!client) return;
 
-      const saved = getSavedPasscode();
-      const inputEl = document.getElementById(inputId);
-      const entered = inputEl?.value || "";
-
-      if (!saved) {
-        return showError("No admin passcode set yet. Set your own passcode below first.");
+      const entered = (document.getElementById("loginAdminUnlockInput")?.value || "").trim();
+      if (!entered) {
+        return showError("Enter the admin passcode.");
       }
 
-      if (entered === saved) {
-        adminUnlocked = true;
-        if (inputEl) inputEl.value = "";
-        showOk("Admin edit mode unlocked.");
+      const { data, error } = await client.rpc("zfly_verify_admin_passcode", {
+        p_passcode: entered
+      });
+
+      if (error) {
+        return showError(error.message || "Could not verify passcode.");
+      }
+
+      if (data === true) {
+        verifiedAdminPasscode = entered;
+        sessionStorage.setItem(SESSION_ADMIN_KEY, entered);
+        document.getElementById("loginAdminUnlockInput").value = "";
+        showOk("Admin mode unlocked.");
         updateAdminUI();
       } else {
-        showError("That passcode doesn't match your saved admin passcode.");
+        showError("Incorrect admin passcode.");
       }
     }
 
+    async function changeAdminPasscode() {
+      showError("");
+      showOk("");
+      const client = getClient();
+      if (!client || !verifiedAdminPasscode) return;
+
+      const nextPass = (document.getElementById("changePassInput")?.value || "").trim();
+      if (nextPass.length < 4) {
+        return showError("New passcode must be at least 4 characters.");
+      }
+
+      const { error } = await client.rpc("zfly_set_admin_passcode", {
+        p_current_passcode: verifiedAdminPasscode,
+        p_new_passcode: nextPass
+      });
+
+      if (error) {
+        return showError(error.message || "Could not change passcode.");
+      }
+
+      verifiedAdminPasscode = nextPass;
+      sessionStorage.setItem(SESSION_ADMIN_KEY, nextPass);
+      document.getElementById("changePassInput").value = "";
+      showOk("Master admin passcode updated.");
+    }
+
     function lockAdmin() {
-      adminUnlocked = false;
-      showOk("Admin edit mode locked.");
+      verifiedAdminPasscode = "";
+      sessionStorage.removeItem(SESSION_ADMIN_KEY);
+      rosterMembers = [];
+      showOk("Admin mode locked.");
       updateAdminUI();
     }
 
@@ -629,13 +696,15 @@
       const container = document.getElementById("rosterList");
       if (!container) return;
 
+      if (!verifiedAdminPasscode) {
+        container.innerHTML = "";
+        return;
+      }
+
       if (!rosterMembers.length) {
         container.innerHTML = `<p class="muted-note">No member profiles found yet.</p>`;
         return;
       }
-
-      const hasAdminRole = String(currentProfile?.role || "").toLowerCase() === "admin";
-      const canEdit = adminUnlocked || hasAdminRole;
 
       container.innerHTML = rosterMembers.map((m) => {
         const safeId = escapeHtml(m.id);
@@ -645,26 +714,13 @@
         const safeWing = escapeHtml(m.wing_rating || "");
         const safeEmail = escapeHtml(m.email || "");
 
-        if (!canEdit) {
-          return `
-            <div class="member-card">
-              <div class="member-head">
-                <strong>${safeName || "Unnamed Pilot"}</strong>
-                <span class="pill">${safeRole}</span>
-              </div>
-              <div class="muted-note">ID: <strong>${safeCode}</strong> · Wing/Rating: <strong>${safeWing || "-"}</strong></div>
-              <div class="muted-note">Email: ${safeEmail || "-"}</div>
-            </div>
-          `;
-        }
-
         return `
           <div class="member-card">
             <div class="member-head">
               <strong>${safeName || "Unnamed Pilot"}</strong>
               <span class="pill">${safeCode || "NO-ID"}</span>
             </div>
-            <div class="muted-note">Email: ${safeEmail || "-"}</div>
+            <p class="muted-note">Email: ${safeEmail || "-"}</p>
             <div class="edit-grid">
               <div>
                 <label>Callsign / Name</label>
@@ -698,12 +754,11 @@
 
     async function loadRoster() {
       const client = getClient();
-      if (!client) return;
+      if (!client || !verifiedAdminPasscode) return;
 
-      const { data, error } = await client
-        .from("zfly_profiles")
-        .select("*")
-        .order("display_name", { ascending: true });
+      const { data, error } = await client.rpc("zfly_admin_get_roster", {
+        p_passcode: verifiedAdminPasscode
+      });
 
       if (error) {
         showError(error.message || "Could not load crew roster.");
@@ -716,7 +771,7 @@
 
     async function saveMember(memberId) {
       const client = getClient();
-      if (!client) return;
+      if (!client || !verifiedAdminPasscode) return;
 
       showError("");
       showOk("");
@@ -726,24 +781,26 @@
       const role = document.getElementById(`role-${memberId}`)?.value || "trainee";
       const wing_rating = document.getElementById(`wing-${memberId}`)?.value.trim() || "";
 
-      const { data, error } = await client
-        .from("zfly_profiles")
-        .update({ display_name, member_code, role, wing_rating })
-        .eq("id", memberId)
-        .select("*")
-        .single();
+      const { data, error } = await client.rpc("zfly_admin_update_member", {
+        p_passcode: verifiedAdminPasscode,
+        p_member_id: memberId,
+        p_display_name: display_name,
+        p_member_code: member_code,
+        p_role: role,
+        p_wing_rating: wing_rating
+      });
 
       if (error) {
         showError(error.message || "Failed to update member.");
         return;
       }
 
-      if (currentProfile && currentProfile.id === memberId) {
+      if (currentProfile && data && currentProfile.id === memberId) {
         currentProfile = data;
         renderProfile(currentProfile);
       }
 
-      showOk(`Updated ${data.display_name || "member"}.`);
+      showOk(`Updated ${data?.display_name || "member"}.`);
       await loadRoster();
     }
 
@@ -797,7 +854,6 @@
       if (!user) {
         currentUser = null;
         currentProfile = null;
-        adminUnlocked = false;
         renderAuth();
         return;
       }
@@ -832,7 +888,7 @@
       btn.textContent = "Signing in...";
 
       try {
-               const { data, error } = await client.auth.signInWithPassword({ email, password });
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
         if (error) {
           return showError(error.message);
         }
@@ -908,7 +964,9 @@
       }
       currentUser = null;
       currentProfile = null;
-      adminUnlocked = false;
+      verifiedAdminPasscode = "";
+      sessionStorage.removeItem(SESSION_ADMIN_KEY);
+      rosterMembers = [];
       showError("");
       showOk("");
       renderAuth();
@@ -919,6 +977,16 @@
       if (!client) {
         showError("Could not initialize Supabase.");
         return;
+      }
+
+      if (verifiedAdminPasscode) {
+        const { data: valid } = await client.rpc("zfly_verify_admin_passcode", {
+          p_passcode: verifiedAdminPasscode
+        });
+        if (!valid) {
+          verifiedAdminPasscode = "";
+          sessionStorage.removeItem(SESSION_ADMIN_KEY);
+        }
       }
 
       const { data } = await client.auth.getSession();
