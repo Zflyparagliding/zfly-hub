@@ -2,638 +2,517 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Z-Fly Paragliding Hub</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #131c31;
-      --card-alt: #1a2642;
-      --border: #263554;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-dark: #0284c7;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --bg: #0b111e;
+      --card: #121b2e;
+      --card-2: #18233b;
+      --text: #eef4ff;
+      --muted: #9eb0cf;
+      --accent: #22a6f2;
+      --accent-2: #1682c2;
+      --danger-bg: rgba(185, 28, 28, 0.25);
+      --danger-border: rgba(248, 113, 113, 0.55);
+      --ok-bg: rgba(21, 128, 61, 0.22);
+      --ok-border: rgba(74, 222, 128, 0.45);
+      --border: rgba(148, 163, 184, 0.2);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 78px; }
-    header {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(11, 17, 32, 0.94); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-badge {
-      background: linear-gradient(135deg, var(--accent), #6366f1);
-      color: #0b1120; font-weight: 900; padding: 6px 10px; border-radius: 10px; font-size: 14px;
+    .wrap {
+      max-width: 540px;
+      margin: 0 auto;
     }
-    .member-pill {
-      background: var(--card-alt); border: 1px solid var(--border);
-      padding: 5px 10px; border-radius: 999px; font-size: 12px; color: var(--accent); font-weight: 700;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+    .badge {
+      background: var(--accent);
+      color: #041019;
+      font-weight: 800;
+      padding: 8px 12px;
+      border-radius: 10px;
+      letter-spacing: 0.04em;
+      font-size: 14px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
-    h2 { font-size: 17px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
-    h3 { font-size: 15px; margin-bottom: 4px; }
-    p.sub { color: var(--muted); font-size: 13px; line-height: 1.4; }
-    input, select, textarea {
-      width: 100%; background: var(--bg); border: 1px solid var(--border);
-      color: var(--text); padding: 11px 12px; border-radius: 10px; font-size: 14px; margin-bottom: 10px;
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
     }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
-    button {
-      border: none; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700;
-      cursor: pointer; touch-action: manipulation;
+    .tab-btn {
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
     }
-    button:active { opacity: 0.8; }
-    .btn-primary { background: var(--accent); color: #0b1120; width: 100%; }
-    .btn-secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
-    .btn-green { background: var(--green); color: #052e16; }
-    .btn-sm { padding: 7px 11px; font-size: 12px; }
-    .tag {
-      display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase;
-      padding: 3px 8px; border-radius: 6px; margin-bottom: 6px;
+    .tab-btn.active {
+      background: var(--accent);
+      color: #041019;
+      border-color: transparent;
     }
-    .tag-training { background: rgba(245, 158, 11, 0.2); color: var(--amber); }
-    .tag-fly_session { background: rgba(16, 185, 129, 0.2); color: var(--green); }
-    .tag-weather_hold { background: rgba(239, 68, 68, 0.2); color: var(--red); }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-    .nav-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-      background: var(--card); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px;
+    .field {
+      margin-bottom: 12px;
     }
-    .nav-btn {
-      background: transparent; color: var(--muted); font-size: 11px; font-weight: 700;
-      display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px;
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 5px;
     }
-    .nav-btn.active { color: var(--accent); }
-    .nav-btn span.ico { font-size: 18px; }
-    .hidden { display: none !important; }
-    .chat-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-    .chat-tab { flex: 1; background: var(--card-alt); color: var(--muted); padding: 8px; font-size: 12px; }
-    .chat-tab.active { background: var(--accent); color: #0b1120; }
-    .chat-box {
-      height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
-      padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px;
+    input, select, button.primary {
+      width: 100%;
+      border-radius: 10px;
+      font-size: 15px;
     }
-    .msg { background: var(--card-alt); padding: 9px 11px; border-radius: 10px; max-width: 88%; }
-    .msg.mine { align-self: flex-end; background: #16325c; border: 1px solid var(--accent-dark); }
-    .msg-meta { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 3px; }
-    .msg-body { font-size: 14px; line-height: 1.35; word-break: break-word; }
-    .chat-form { display: flex; gap: 8px; }
-    .chat-form input { margin-bottom: 0; }
-    .chat-form button { width: auto; white-space: nowrap; }
-    .error-banner {
-      background: rgba(239, 68, 68, 0.18); border: 1px solid var(--red);
-      color: #fecaca; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 12px;
+    input, select {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      background: #0d1526;
+      color: var(--text);
+    }
+    button.primary {
+      padding: 12px 14px;
+      border: none;
+      background: var(--accent);
+      color: #041019;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    button.primary:hover {
+      background: var(--accent-2);
+      color: #ffffff;
+    }
+    button.secondary {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .error-box {
+      display: none;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: #fecaca;
+      font-size: 14px;
+      margin-bottom: 12px;
+      word-break: break-word;
+    }
+    .ok-box {
+      display: none;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: #bbf7d0;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .hidden {
+      display: none !important;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .meta-label {
+      color: var(--muted);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .top-bar h2 {
+      margin: 0;
+      font-size: 18px;
     }
   </style>
 </head>
 <body>
-
-<header>
-  <div class="brand">
-    <div class="brand-badge">Z-FLY</div>
-    <div>
-      <div style="font-weight:800;font-size:15px;">Paragliding Hub</div>
-      <div style="font-size:11px;color:var(--muted);">61+ Crew • Launch & Comms</div>
-    </div>
-  </div>
-  <div id="headerUser" class="hidden" style="display:flex;align-items:center;gap:8px;">
-    <span id="memberBadge" class="member-pill">ZF-062</span>
-    <button type="button" class="btn-secondary btn-sm" id="logoutBtn">Out</button>
-  </div>
-</header>
-
-<div class="container">
-  <div id="authView" class="card" style="margin-top:16px;">
-    <div style="display:flex;gap:8px;margin-bottom:14px;">
-      <button type="button" id="tabSignIn" class="btn-primary">Sign In</button>
-      <button type="button" id="tabSignUp" class="btn-secondary" style="width:100%;">Join with Invite</button>
+  <div class="wrap">
+    <div class="brand">
+      <div class="badge">Z-FLY</div>
+      <div>
+        <h1>Paragliding Hub</h1>
+        <p>Crew Check-In &amp; Pilot Roster</p>
+      </div>
     </div>
 
-    <div id="authError" class="error-banner hidden"></div>
-
-    <div id="signupFields" class="hidden">
-      <label style="font-size:12px;color:var(--muted);">Invite Code</label>
-      <input type="text" id="inviteCode" placeholder="Enter invite code (zfly2026)" />
-
-      <label style="font-size:12px;color:var(--muted);">Callsign / Full Name</label>
-      <input type="text" id="displayName" placeholder="e.g. Alex Rivera" />
-
-      <label style="font-size:12px;color:var(--muted);">Pilot Status</label>
-      <select id="pilotRole">
-        <option value="trainee">Trainee (Ground Handling / P1-P2)</option>
-        <option value="trained">Trained Pilot (Solo / XC)</option>
-        <option value="instructor">Instructor / Safety Lead</option>
-      </select>
-
-      <label style="font-size:12px;color:var(--muted);">Wing / Rating</label>
-      <input type="text" id="wingRating" placeholder="e.g. Ozone Mojo / P2" />
-    </div>
-
-    <label style="font-size:12px;color:var(--muted);">Email</label>
-    <input type="email" id="emailInput" placeholder="pilot@example.com" />
-
-    <label style="font-size:12px;color:var(--muted);">Password</label>
-    <input type="password" id="passwordInput" placeholder="Min 6 characters" />
-
-    <button type="button" id="authSubmitBtn" class="btn-primary">Sign In to Hub</button>
-  </div>
-
-  <div id="appView" class="hidden">
-    <section id="view-dispatch">
-      <div id="instructorComposer" class="card hidden">
-        <h2>📢 Post Flight / Training Callout</h2>
-        <select id="dispType">
-          <option value="training">Training Session (Kiting / Hill)</option>
-          <option value="fly_session">Fly Session (Ridge / Thermal)</option>
-          <option value="weather_hold">Weather Hold / Stand Down</option>
-        </select>
-        <input type="text" id="dispTitle" placeholder="Title (e.g. Morning Kiting + Sledders)" />
-        <input type="text" id="dispLoc" placeholder="Launch / Field Name" />
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input type="text" id="dispLat" placeholder="Lat (optional)" />
-          <input type="text" id="dispLng" placeholder="Lng (optional)" />
-        </div>
-        <input type="text" id="dispTime" placeholder="When (e.g. Saturday 7:30 AM)" />
-        <input type="text" id="dispWind" placeholder="Wind / Gear notes (e.g. 8-12kt WNW, bring radio)" />
-        <button type="button" class="btn-primary" id="postDispatchBtn">Broadcast to Crew</button>
+    <div id="authCard" class="card">
+      <div class="tabs">
+        <button id="tabSignIn" type="button" class="tab-btn active" onclick="switchMode('signin')">Sign In</button>
+        <button id="tabJoin" type="button" class="tab-btn" onclick="switchMode('join')">Join with Invite</button>
       </div>
 
-      <h2>🪂 Instructor Callouts</h2>
-      <div id="dispatchList"><p class="sub">Loading flight dispatches...</p></div>
-    </section>
+      <div id="errorBox" class="error-box"></div>
+      <div id="okBox" class="ok-box"></div>
 
-    <section id="view-sites" class="hidden">
-      <div class="card">
-        <h2>📍 Add Flying / Training Site</h2>
-        <input type="text" id="siteName" placeholder="Site Name (e.g. Eagle Ridge Launch)" />
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input type="text" id="siteLevel" placeholder="Level (Trainee / P2+)" />
-          <input type="text" id="siteWind" placeholder="Ideal Wind (NW / W)" />
+      <form id="signInForm" onsubmit="handleSignIn(event)">
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" placeholder="pilot@example.com" required />
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input type="number" step="any" id="siteLat" placeholder="Latitude (e.g. 40.7128)" />
-          <input type="number" step="any" id="siteLng" placeholder="Longitude (e.g. -74.0060)" />
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" placeholder="Min 6 characters" minlength="6" required />
         </div>
-        <input type="text" id="siteNotes" placeholder="LZ notes, hazards, parking..." />
-        <button type="button" class="btn-primary" id="addSiteBtn">Save Launch Site</button>
-      </div>
-
-      <h2>🧭 Launch & LZ Directory</h2>
-      <div id="siteList"><p class="sub">Loading launch locations...</p></div>
-    </section>
-
-    <section id="view-chat" class="hidden">
-      <div class="chat-tabs">
-        <button type="button" class="chat-tab active" id="ch-general">General Crew</button>
-        <button type="button" class="chat-tab" id="ch-trainees">Trainees</button>
-        <button type="button" class="chat-tab" id="ch-trained">Trained Pilots</button>
-      </div>
-      <div id="chatBox" class="chat-box"></div>
-      <form class="chat-form" id="chatForm">
-        <input type="text" id="chatInput" placeholder="Message crew with your Pilot ID..." required />
-        <button type="submit" class="btn-primary">Send</button>
+        <button id="signInBtn" type="submit" class="primary">Sign In to Hub</button>
       </form>
-    </section>
 
-    <section id="view-flights" class="hidden">
-      <div id="flightOrganizerCard" class="card">
-        <h2>🛫 Organize Trained Pilot Flight</h2>
-        <p class="sub" style="margin-bottom:10px;">Coordinate shuttles, retrieve drivers, and XC launches for signed-off pilots.</p>
-        <input type="text" id="cfSite" placeholder="Launch Site" />
-        <input type="text" id="cfDate" placeholder="Date & Meet Time" />
-        <input type="text" id="cfPlan" placeholder="Flight Plan / Shuttle details" />
-        <input type="number" id="cfSpots" value="4" min="1" max="15" placeholder="Max Pilots" />
-        <button type="button" class="btn-primary" id="createFlightBtn">Post Flight Group</button>
+      <form id="joinForm" class="hidden" onsubmit="handleJoin(event)">
+        <div class="field">
+          <label for="inviteCode">Invite Code</label>
+          <input id="inviteCode" type="text" value="zfly2026" required />
+        </div>
+        <div class="field">
+          <label for="displayName">Callsign / Full Name</label>
+          <input id="displayName" type="text" placeholder="Pilot Name" required />
+        </div>
+        <div class="field">
+          <label for="pilotRole">Pilot Status</label>
+          <select id="pilotRole">
+            <option value="trainee">Trainee (Ground Handling / P1-P2)</option>
+            <option value="pilot">Rated Pilot</option>
+            <option value="instructor">Instructor</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wingRating">Wing / Rating</label>
+          <input id="wingRating" type="text" value="Trainee" required />
+        </div>
+        <div class="field">
+          <label for="joinEmail">Email</label>
+          <input id="joinEmail" type="email" placeholder="pilot@example.com" required />
+        </div>
+        <div class="field">
+          <label for="joinPassword">Password</label>
+          <input id="joinPassword" type="password" placeholder="Min 6 characters" minlength="6" required />
+        </div>
+        <button id="joinBtn" type="submit" class="primary">Claim Pilot ID &amp; Join</button>
+      </form>
+    </div>
+
+    <div id="hubCard" class="card hidden">
+      <div class="top-bar">
+        <h2>Pilot Active</h2>
+        <button type="button" class="secondary" onclick="handleSignOut()">Sign Out</button>
       </div>
-
-      <h2>🦅 Active Pilot Flight Groups</h2>
-      <div id="crewFlightList"><p class="sub">Loading organized flights...</p></div>
-    </section>
+      <div class="meta-row">
+        <span class="meta-label">Member ID</span>
+        <strong id="outMemberCode">-</strong>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Callsign / Name</span>
+        <strong id="outName">-</strong>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Status</span>
+        <strong id="outRole">-</strong>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Wing / Rating</span>
+        <strong id="outWing">-</strong>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Email</span>
+        <strong id="outEmail">-</strong>
+      </div>
+    </div>
   </div>
-</div>
 
-<nav id="bottomNav" class="nav-bar hidden">
-  <button type="button" class="nav-btn active" id="nav-dispatch"><span class="ico">📢</span>Dispatch</button>
-  <button type="button" class="nav-btn" id="nav-sites"><span class="ico">🧭</span>Locations</button>
-  <button type="button" class="nav-btn" id="nav-chat"><span class="ico">💬</span>Crew Chat</button>
-  <button type="button" class="nav-btn" id="nav-flights"><span class="ico">🪂</span>Fly Groups</button>
-</nav>
+  <script>
+    const SUPABASE_URL = "https://dauqmytfluosojmooayy.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhdXFteXRmbHVvc29qbW9vYXl5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzAwODMyODAsImV4cCI6MjA4NTY1OTI4MH0.pQ5bWaqY-gHPS_s3a5f6rD3m2vV6Q5k9mY7x8z0w1a4";
+    const REQUIRED_INVITE_CODE = "zfly2026";
 
-<script>
-  const SUPABASE_URL = "https://dauqmytfluosojmooayy.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_W5gUYtEW7ndZ1mGLrZsjig_p3mvF2zj";
-  const INVITE_CODE = "zfly2026";
+    let supabaseClient = null;
+    let currentUser = null;
+    let currentProfile = null;
 
-  let sb = null;
-  let currentUser = null;
-  let currentProfile = null;
-  let authMode = "signin";
-  let currentChannel = "general";
-
-  function showError(msg) {
-    const el = document.getElementById("authError");
-    if (!msg) { el.classList.add("hidden"); return; }
-    el.textContent = msg;
-    el.classList.remove("hidden");
-  }
-
-  function switchAuthMode(mode) {
-    authMode = mode;
-    showError("");
-    const isSignup = mode === "signup";
-    document.getElementById("signupFields").classList.toggle("hidden", !isSignup);
-    document.getElementById("tabSignIn").className = isSignup ? "btn-secondary" : "btn-primary";
-    document.getElementById("tabSignUp").className = isSignup ? "btn-primary" : "btn-secondary";
-    document.getElementById("tabSignUp").style.width = "100%";
-    document.getElementById("authSubmitBtn").textContent = isSignup ? "Claim Pilot ID & Join" : "Sign In to Hub";
-  }
-
-  function getClient() {
-    if (sb) return sb;
-    if (window.supabase && typeof window.supabase.createClient === "function") {
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      return sb;
-    }
-    return null;
-  }
-
-  async function handleAuth() {
-    showError("");
-    const client = getClient();
-    if (!client) {
-      return showError("Connection script did not load yet. Check signal or reload the page.");
+    function getClient() {
+      if (!supabaseClient && window.supabase && typeof window.supabase.createClient === "function") {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+      return supabaseClient;
     }
 
-    const email = document.getElementById("emailInput").value.trim();
-    const password = document.getElementById("passwordInput").value.trim();
-    if (!email || !password) return showError("Enter both email and password.");
+    function showError(msg) {
+      const box = document.getElementById("errorBox");
+      if (!msg) {
+        box.textContent = "";
+        box.style.display = "none";
+        return;
+      }
+      box.textContent = msg;
+      box.style.display = "block";
+    }
 
-    if (authMode === "signup") {
-      const code = document.getElementById("inviteCode").value.trim().toLowerCase();
+    function showOk(msg) {
+      const box = document.getElementById("okBox");
+      if (!msg) {
+        box.textContent = "";
+        box.style.display = "none";
+        return;
+      }
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function switchMode(mode) {
+      const isJoin = mode === "join";
+      document.getElementById("tabSignIn").classList.toggle("active", !isJoin);
+      document.getElementById("tabJoin").classList.toggle("active", isJoin);
+      document.getElementById("signInForm").classList.toggle("hidden", isJoin);
+      document.getElementById("joinForm").classList.toggle("hidden", !isJoin);
+      showError("");
+      showOk("");
+    }
+
+    function renderHub(profile) {
+      document.getElementById("authCard").classList.add("hidden");
+      document.getElementById("hubCard").classList.remove("hidden");
+      document.getElementById("outMemberCode").textContent = profile.member_code || "-";
+      document.getElementById("outName").textContent = profile.display_name || "-";
+      document.getElementById("outRole").textContent = profile.role || "-";
+      document.getElementById("outWing").textContent = profile.wing_rating || "-";
+      document.getElementById("outEmail").textContent = profile.email || currentUser?.email || "-";
+    }
+
+    function renderAuth() {
+      document.getElementById("hubCard").classList.add("hidden");
+      document.getElementById("authCard").classList.remove("hidden");
+    }
+
+    async function ensureProfile(user, overrides = {}) {
+      const client = getClient();
+      if (!client || !user) return null;
+
+      let { data: profile, error } = await client
+        .from("zfly_profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (error) {
+        throw new Error(error.message || "Could not load pilot profile.");
+      }
+
+      if (!profile) {
+        const memberCode = "ZF-" + user.id.replace(/-/g, "").slice(0, 6).toUpperCase();
+        const fallbackName =
+          overrides.display_name ||
+          user.user_metadata?.full_name ||
+          user.user_metadata?.display_name ||
+          (user.email ? user.email.split("@")[0] : "Pilot");
+
+        const payload = {
+          id: user.id,
+          member_code: memberCode,
+          display_name: fallbackName,
+          role: overrides.role || "trainee",
+          wing_rating: overrides.wing_rating || "Trainee",
+          email: user.email || null
+        };
+
+        const { data: created, error: insertError } = await client
+          .from("zfly_profiles")
+          .upsert(payload, { onConflict: "id" })
+          .select("*")
+          .single();
+
+        if (insertError || !created) {
+          throw new Error(insertError?.message || "Could not create pilot profile.");
+        }
+        profile = created;
+      }
+
+      return profile;
+    }
+
+    async function initSession(user, overrides = {}) {
+      if (!user) {
+        currentUser = null;
+        currentProfile = null;
+        renderAuth();
+        return;
+      }
+
+      currentUser = user;
+      try {
+        const profile = await ensureProfile(user, overrides);
+        currentProfile = profile;
+        showError("");
+        renderHub(profile);
+      } catch (err) {
+        showError(err.message || "Profile setup failed.");
+        renderAuth();
+      }
+    }
+
+    async function handleSignIn(event) {
+      event.preventDefault();
+      showError("");
+      showOk("");
+
+      const client = getClient();
+      if (!client) {
+        return showError("Supabase client failed to load.");
+      }
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const btn = document.getElementById("signInBtn");
+
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
+      try {
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) {
+          return showError(error.message);
+        }
+        await initSession(data.user);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In to Hub";
+      }
+    }
+
+    async function handleJoin(event) {
+      event.preventDefault();
+      showError("");
+      showOk("");
+
+      const client = getClient();
+      if (!client) {
+        return showError("Supabase client failed to load.");
+      }
+
+      const code = document.getElementById("inviteCode").value.trim();
+      if (code !== REQUIRED_INVITE_CODE) {
+        return showError("Invalid invite code.");
+      }
+
       const displayName = document.getElementById("displayName").value.trim();
       const role = document.getElementById("pilotRole").value;
-      const wingRating = document.getElementById("wingRating").value.trim() || "Student";
+      const wingRating = document.getElementById("wingRating").value.trim() || "Trainee";
+      const email = document.getElementById("joinEmail").value.trim();
+      const password = document.getElementById("joinPassword").value;
+      const btn = document.getElementById("joinBtn");
 
-      if (code !== INVITE_CODE) return showError("Invalid invite code. Ask your Z-Fly instructor.");
-      if (!displayName) return showError("Enter your name or pilot callsign.");
+      btn.disabled = true;
+      btn.textContent = "Creating Pilot ID...";
 
-      const { data, error } = await client.auth.signUp({ email, password });
-      if (error) return showError(error.message);
-
-      if (data.user) {
-        const { error: profErr } = await client.from("zfly_profiles").insert({
-          id: data.user.id,
-          display_name: displayName,
-          role: role,
-          wing_rating: wingRating
+      try {
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: displayName,
+              role: role,
+              wing_rating: wingRating
+            }
+          }
         });
-        if (profErr) return showError(profErr.message);
-        await initSession(data.user);
+
+        if (error) {
+          return showError(error.message);
+        }
+
+        if (data.session && data.user) {
+          await initSession(data.user, {
+            display_name: displayName,
+            role: role,
+            wing_rating: wingRating
+          });
+        } else {
+          showOk("Account created. Check your email if confirmation is required, then sign in.");
+          switchMode("signin");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Claim Pilot ID & Join";
       }
-    } else {
-      const { data, error } = await client.auth.signInWithPassword({ email, password });
-      if (error) return showError(error.message);
-      await initSession(data.user);
-    }
-  }
-
-  async function initSession(user) {
-    const client = getClient();
-    if (!client) return;
-    currentUser = user;
-    const { data: profile, error } = await client
-      .from("zfly_profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single();
-
-    if (error || !profile) {
-      return showError("Profile not found. Switch to 'Join with Invite' to complete setup.");
     }
 
-    currentProfile = profile;
-    document.getElementById("authView").classList.add("hidden");
-    document.getElementById("appView").classList.remove("hidden");
-    document.getElementById("bottomNav").classList.remove("hidden");
-    document.getElementById("headerUser").classList.remove("hidden");
-    document.getElementById("memberBadge").textContent = `${profile.member_code} • ${profile.display_name}`;
-
-    if (profile.role === "instructor") {
-      document.getElementById("instructorComposer").classList.remove("hidden");
+    async function handleSignOut() {
+      const client = getClient();
+      if (client) {
+        await client.auth.signOut();
+      }
+      currentUser = null;
+      currentProfile = null;
+      showError("");
+      showOk("");
+      renderAuth();
     }
 
-    await Promise.all([loadDispatches(), loadSites(), loadMessages(), loadCrewFlights()]);
-    subscribeRealtime();
-  }
+    window.addEventListener("DOMContentLoaded", async () => {
+      const client = getClient();
+      if (!client) {
+        showError("Could not initialize Supabase.");
+        return;
+      }
 
-  async function logout() {
-    const client = getClient();
-    if (client) await client.auth.signOut();
-    location.reload();
-  }
-
-  function showTab(tab) {
-    ["dispatch", "sites", "chat", "flights"].forEach(t => {
-      document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-      document.getElementById(`nav-${t}`).classList.toggle("active", t === tab);
+      const { data } = await client.auth.getSession();
+      if (data?.session?.user) {
+        await initSession(data.session.user);
+      } else {
+        renderAuth();
+      }
     });
-    if (tab === "chat") {
-      const box = document.getElementById("chatBox");
-      box.scrollTop = box.scrollHeight;
-    }
-  }
-
-  function mapUrl(loc, lat, lng) {
-    if (lat && lng) return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc + " paragliding")}`;
-  }
-
-  async function postDispatch() {
-    const client = getClient();
-    const title = document.getElementById("dispTitle").value.trim();
-    const location_name = document.getElementById("dispLoc").value.trim();
-    const session_time = document.getElementById("dispTime").value.trim();
-    if (!title || !location_name || !session_time) return alert("Fill in Title, Location, and Time.");
-
-    const latVal = parseFloat(document.getElementById("dispLat").value);
-    const lngVal = parseFloat(document.getElementById("dispLng").value);
-
-    const { error } = await client.from("zfly_dispatches").insert({
-      author_id: currentUser.id,
-      author_name: `${currentProfile.display_name} (${currentProfile.member_code})`,
-      session_type: document.getElementById("dispType").value,
-      title,
-      location_name,
-      lat: isNaN(latVal) ? null : latVal,
-      lng: isNaN(lngVal) ? null : lngVal,
-      session_time,
-      wind_notes: document.getElementById("dispWind").value.trim()
-    });
-    if (error) return alert(error.message);
-    ["dispTitle", "dispLoc", "dispLat", "dispLng", "dispTime", "dispWind"].forEach(id => document.getElementById(id).value = "");
-    loadDispatches();
-  }
-
-  async function toggleRsvp(id, currentRsvps) {
-    const client = getClient();
-    const tag = `${currentProfile.member_code} ${currentProfile.display_name}`;
-    const list = currentRsvps || [];
-    const updated = list.includes(tag) ? list.filter(x => x !== tag) : [...list, tag];
-    await client.from("zfly_dispatches").update({ rsvps: updated }).eq("id", id);
-    loadDispatches();
-  }
-
-  async function loadDispatches() {
-    const client = getClient();
-    const { data } = await client.from("zfly_dispatches").select("*").order("created_at", { ascending: false });
-    const container = document.getElementById("dispatchList");
-    if (!data || !data.length) {
-      container.innerHTML = `<div class="card"><p class="sub">No instructor callouts posted yet.</p></div>`;
-      return;
-    }
-    container.innerHTML = data.map(d => {
-      const rsvps = d.rsvps || [];
-      const myTag = `${currentProfile.member_code} ${currentProfile.display_name}`;
-      const going = rsvps.includes(myTag);
-      return `
-        <div class="card">
-          <span class="tag tag-${d.session_type}">${d.session_type.replace("_", " ")}</span>
-          <h3>${escapeHtml(d.title)}</h3>
-          <p class="sub"><strong>When:</strong> ${escapeHtml(d.session_time)}</p>
-          <p class="sub"><strong>Where:</strong> ${escapeHtml(d.location_name)}</p>
-          ${d.wind_notes ? `<p class="sub"><strong>Notes:</strong> ${escapeHtml(d.wind_notes)}</p>` : ""}
-          <p class="sub" style="margin-top:6px;color:var(--accent);">Posted by ${escapeHtml(d.author_name)}</p>
-          <div class="row">
-            <a href="${mapUrl(d.location_name, d.lat, d.lng)}" target="_blank" style="text-decoration:none;">
-              <button type="button" class="btn-secondary btn-sm">🧭 GPS Directions</button>
-            </a>
-            <button type="button" class="${going ? "btn-green" : "btn-primary"} btn-sm" style="width:auto;"
-              onclick='toggleRsvp("${d.id}", ${JSON.stringify(rsvps)})'>
-              ${going ? "✓ I'm Going" : "RSVP Going"} (${rsvps.length})
-            </button>
-          </div>
-          ${rsvps.length ? `<p class="sub" style="margin-top:8px;font-size:12px;">Crew: ${escapeHtml(rsvps.join(", "))}</p>` : ""}
-        </div>`;
-    }).join("");
-  }
-
-  // --- 2. LOCATIONS & GPS ---
-    async function addSite() {
-    const client = getClient();
-    const name = document.getElementById("siteName").value.trim();
-    const skill_level = document.getElementById("siteLevel").value.trim() || "All Levels";
-    const wind_direction = document.getElementById("siteWind").value.trim() || "Variable";
-    const lat = parseFloat(document.getElementById("siteLat").value);
-    const lng = parseFloat(document.getElementById("siteLng").value);
-    const notes = document.getElementById("siteNotes").value.trim();
-    if (!name || isNaN(lat) || isNaN(lng)) return alert("Enter Site Name, Latitude, and Longitude.");
-
-    const { error } = await client.from("zfly_sites").insert({ name, skill_level, wind_direction, lat, lng, notes });
-    if (error) return alert(error.message);
-    ["siteName", "siteLevel", "siteWind", "siteLat", "siteLng", "siteNotes"].forEach(id => document.getElementById(id).value = "");
-    loadSites();
-  }
-
-  async function loadSites() {
-    const client = getClient();
-    const { data } = await client.from("zfly_sites").select("*").order("created_at", { ascending: false });
-    const container = document.getElementById("siteList");
-    if (!data || !data.length) {
-      container.innerHTML = `<div class="card"><p class="sub">No launch sites saved yet. Add your training hill or primary launch above.</p></div>`;
-      return;
-    }
-    container.innerHTML = data.map(s => `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:start;">
-          <div>
-            <h3>${escapeHtml(s.name)}</h3>
-            <p class="sub">Wind: <strong>${escapeHtml(s.wind_direction)}</strong> • Level: <strong>${escapeHtml(s.skill_level)}</strong></p>
-          </div>
-          <a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" style="text-decoration:none;">
-            <button type="button" class="btn-primary btn-sm" style="width:auto;">Navigate</button>
-          </a>
-        </div>
-        ${s.notes ? `<p class="sub" style="margin-top:8px;">${escapeHtml(s.notes)}</p>` : ""}
-        <p class="sub" style="font-size:11px;margin-top:6px;">GPS: ${s.lat}, ${s.lng}</p>
-      </div>
-    `).join("");
-  }
-
-  function switchChannel(ch) {
-    currentChannel = ch;
-    ["general", "trainees", "trained"].forEach(c => {
-      document.getElementById(`ch-${c}`).classList.toggle("active", c === ch);
-    });
-    loadMessages();
-  }
-
-  async function loadMessages() {
-    const client = getClient();
-    const { data } = await client
-      .from("zfly_messages")
-      .select("*")
-      .eq("channel", currentChannel)
-      .order("created_at", { ascending: true })
-      .limit(100);
-
-    const box = document.getElementById("chatBox");
-    if (!data || !data.length) {
-      box.innerHTML = `<p class="sub" style="text-align:center;margin-top:20px;">No messages in #${currentChannel} yet.</p>`;
-      return;
-    }
-    box.innerHTML = data.map(m => {
-      const mine = m.sender_id === currentUser.id;
-      return `
-        <div class="msg ${mine ? "mine" : ""}">
-          <div class="msg-meta">${escapeHtml(m.sender_code)} • ${escapeHtml(m.sender_name)} (${escapeHtml(m.sender_role)})</div>
-          <div class="msg-body">${escapeHtml(m.body)}</div>
-        </div>`;
-    }).join("");
-    box.scrollTop = box.scrollHeight;
-  }
-
-  async function sendMessage(e) {
-    e.preventDefault();
-    const client = getClient();
-    const input = document.getElementById("chatInput");
-    const body = input.value.trim();
-    if (!body) return;
-    input.value = "";
-    await client.from("zfly_messages").insert({
-      channel: currentChannel,
-      sender_id: currentUser.id,
-      sender_code: currentProfile.member_code,
-      sender_name: currentProfile.display_name,
-      sender_role: currentProfile.role,
-      body
-    });
-  }
-
-  async function createCrewFlight() {
-    const client = getClient();
-    if (currentProfile.role === "trainee") {
-      return alert("Only Trained Pilots and Instructors can organize independent flight groups.");
-    }
-    const site_name = document.getElementById("cfSite").value.trim();
-    const flight_date = document.getElementById("cfDate").value.trim();
-    const flight_plan = document.getElementById("cfPlan").value.trim();
-    const spots_total = parseInt(document.getElementById("cfSpots").value, 10) || 4;
-    if (!site_name || !flight_date) return alert("Enter Launch Site and Date/Time.");
-
-    const leadTag = `${currentProfile.member_code} ${currentProfile.display_name}`;
-    const { error } = await client.from("zfly_crew_flights").insert({
-      organizer_code: currentProfile.member_code,
-      organizer_name: currentProfile.display_name,
-      site_name,
-      flight_date,
-      flight_plan,
-      spots_total,
-      pilots_joined: [leadTag]
-    });
-    if (error) return alert(error.message);
-    ["cfSite", "cfDate", "cfPlan"].forEach(id => document.getElementById(id).value = "");
-    loadCrewFlights();
-  }
-
-  async function toggleJoinFlight(id, joined, maxSpots) {
-    const client = getClient();
-    if (currentProfile.role === "trainee") {
-      return alert("Trained pilot sign-off required to join independent pilot flight groups.");
-    }
-    const tag = `${currentProfile.member_code} ${currentProfile.display_name}`;
-    const list = joined || [];
-    let updated;
-    if (list.includes(tag)) {
-      updated = list.filter(x => x !== tag);
-    } else {
-      if (list.length >= maxSpots) return alert("This flight shuttle is full.");
-      updated = [...list, tag];
-    }
-    await client.from("zfly_crew_flights").update({ pilots_joined: updated }).eq("id", id);
-    loadCrewFlights();
-  }
-
-  async function loadCrewFlights() {
-    const client = getClient();
-    const { data } = await client.from("zfly_crew_flights").select("*").order("created_at", { ascending: false });
-    const container = document.getElementById("crewFlightList");
-    if (!data || !data.length) {
-      container.innerHTML = `<div class="card"><p class="sub">No trained pilot flights scheduled yet.</p></div>`;
-      return;
-    }
-    const myTag = `${currentProfile.member_code} ${currentProfile.display_name}`;
-    container.innerHTML = data.map(f => {
-      const joined = f.pilots_joined || [];
-      const inGroup = joined.includes(myTag);
-      return `
-        <div class="card">
-          <h3>${escapeHtml(f.site_name)} — ${escapeHtml(f.flight_date)}</h3>
-          <p class="sub">${escapeHtml(f.flight_plan || "Open XC / Ridge Flight")}</p>
-          <p class="sub" style="margin-top:6px;">Lead: <strong>${escapeHtml(f.organizer_code)} ${escapeHtml(f.organizer_name)}</strong></p>
-          <p class="sub" style="font-size:12px;margin-top:4px;">Roster (${joined.length}/${f.spots_total}): ${escapeHtml(joined.join(", "))}</p>
-          <div class="row">
-            <a href="${mapUrl(f.site_name)}" target="_blank" style="text-decoration:none;">
-              <button type="button" class="btn-secondary btn-sm">🧭 Launch Map</button>
-            </a>
-            <button type="button" class="${inGroup ? "btn-green" : "btn-primary"} btn-sm" style="width:auto;"
-              onclick='toggleJoinFlight("${f.id}", ${JSON.stringify(joined)}, ${f.spots_total})'>
-              ${inGroup ? "✓ On Roster" : "Join Flight"}
-            </button>
-          </div>
-        </div>`;
-    }).join("");
-  }
-
-  function subscribeRealtime() {
-    const client = getClient();
-    if (!client) return;
-    client.channel("zfly-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "zfly_messages" }, () => loadMessages())
-      .on("postgres_changes", { event: "*", schema: "public", table: "zfly_dispatches" }, () => loadDispatches())
-      .on("postgres_changes", { event: "*", schema: "public", table: "zfly_crew_flights" }, () => loadCrewFlights())
-      .subscribe();
-  }
-
-  function escapeHtml(str) {
-    return String(str || "").replace(/[&<>"']/g, m => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[m]));
-  }
-
-  document.getElementById("tabSignIn").addEventListener("click", () => switchAuthMode("signin"));
-  document.getElementById("tabSignUp").addEventListener("click", () => switchAuthMode("signup"));
-  document.getElementById("authSubmitBtn").addEventListener("click", handleAuth);
-  document.getElementById("logoutBtn").addEventListener("click", logout);
-  document.getElementById("postDispatchBtn").addEventListener("click", postDispatch);
-  document.getElementById("addSiteBtn").addEventListener("click", addSite);
-  document.getElementById("ch-general").addEventListener("click", () => switchChannel("general"));
-  document.getElementById("ch-trainees").addEventListener("click", () => switchChannel("trainees"));
-  document.getElementById("ch-trained").addEventListener("click", () => switchChannel("trained"));
-  document.getElementById("chatForm").addEventListener("submit", sendMessage);
-  document.getElementById("createFlightBtn").addEventListener("click", createCrewFlight);
-  document.getElementById("nav-dispatch").addEventListener("click", () => showTab("dispatch"));
-  document.getElementById("nav-sites").addEventListener("click", () => showTab("sites"));
-  document.getElementById("nav-chat").addEventListener("click", () => showTab("chat"));
-  document.getElementById("nav-flights").addEventListener("click", () => showTab("flights"));
-
-  const initClient = getClient();
-  if (initClient) {
-    initClient.auth.getSession().then(({ data }) => {
-      if (data.session?.user) initSession(data.session.user);
-    });
-  }
-</script>
+  </script>
 </body>
 </html>
