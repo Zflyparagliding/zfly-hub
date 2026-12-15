@@ -849,8 +849,10 @@
         .select("*")
         .order("created_at", { ascending: true });
 
-      if (error) {
-        showError(error.message || "Could not load launch sites.");
+            if (error) {
+        if (verifiedAdminPasscode) {
+          showError(error.message || "Could not load launch sites.");
+        }
         return;
       }
 
