@@ -142,6 +142,16 @@
       font-size: 12px;
       cursor: pointer;
     }
+    button.danger-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--danger-border);
+      background: var(--danger-bg);
+      color: #fecaca;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
     .admin-corner-btn {
       position: absolute;
       right: 12px;
@@ -236,22 +246,45 @@
       display: flex;
       gap: 6px;
     }
-    .member-card {
+    .site-card, .member-card {
       background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 11px;
       margin-bottom: 10px;
     }
-    .member-card:last-child {
+    .site-card:last-child, .member-card:last-child {
       margin-bottom: 0;
     }
-    .member-head {
+    .site-top, .member-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
+    }
+    .wind-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .wind-box {
+      background: #0d1526;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .wind-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .wind-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
     }
     .pill {
       font-size: 11px;
@@ -410,12 +443,45 @@
           <strong id="outEmail">-</strong>
         </div>
       </div>
-
       <div id="tabPanelWind" class="card hub-card hidden">
-        <h2>Launch Sites &amp; Live Wind</h2>
-        <p class="muted-note">
-          Ready for live wind speed, gusts, and compass direction updates next.
+        <div class="top-bar">
+          <h2>Launch Sites &amp; Live Wind</h2>
+          <button type="button" class="secondary" onclick="loadLaunchSitesAndWind()">Refresh Wind</button>
+        </div>
+        <p class="muted-note" id="windSyncNote" style="margin-bottom: 10px;">
+          Live conditions per launch site (auto-updates every 5 min while open).
         </p>
+
+        <div id="adminAddSiteBox" class="member-card hidden" style="margin-bottom: 12px;">
+          <strong style="font-size: 13px; display:block; margin-bottom: 8px;">Add Launch Site (Admin)</strong>
+          <div class="edit-grid" style="margin-top: 0;">
+            <div>
+              <label for="siteNameInput">Site Name</label>
+              <input id="siteNameInput" type="text" placeholder="e.g. Ridge Launch" />
+            </div>
+            <div>
+              <label for="siteDirInput">Best Wind Dir</label>
+              <input id="siteDirInput" type="text" placeholder="e.g. SW / WSW" />
+            </div>
+            <div>
+              <label for="siteLatInput">Latitude</label>
+              <input id="siteLatInput" type="number" step="any" placeholder="e.g. 40.2171" />
+            </div>
+            <div>
+              <label for="siteLonInput">Longitude</label>
+              <input id="siteLonInput" type="number" step="any" placeholder="e.g. -74.7429" />
+            </div>
+            <div class="full">
+              <label for="siteNotesInput">Site Notes (Optional)</label>
+              <input id="siteNotesInput" type="text" placeholder="Launch notes, landing zone, hazards" />
+            </div>
+            <div class="full">
+              <button type="button" class="primary" onclick="addLaunchSite()">Add Launch Site</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="launchSitesList"></div>
       </div>
 
       <div id="tabPanelRoster" class="card hub-card hidden">
@@ -437,7 +503,8 @@
       </div>
     </div>
   </div>
-    <script>
+
+  <script>
     const SUPABASE_URL = "https://dauqmytfluosojmooayy.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_W5gUYtEW7ndZ1mGLrZsjig_p3mvF2zj";
     const REQUIRED_INVITE_CODE = "zfly2026";
@@ -447,6 +514,9 @@
     let currentUser = null;
     let currentProfile = null;
     let rosterMembers = [];
+    let launchSites = [];
+    let siteWeatherMap = {};
+    let windTimer = null;
     let verifiedAdminPasscode = sessionStorage.getItem(SESSION_ADMIN_KEY) || "";
     let passcodeExistsOnServer = true;
 
@@ -485,6 +555,29 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function degToCompass(deg) {
+      if (deg === null || deg === undefined || Number.isNaN(Number(deg))) return "-";
+      const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+      const idx = Math.round(((Number(deg) % 360) / 22.5)) % 16;
+      return `${dirs[idx]} (${Math.round(Number(deg))}°)`;
+    }
+
+    function wmoToCondition(code) {
+      const c = Number(code);
+      if (c === 0) return "Clear Sky";
+      if (c === 1) return "Mainly Clear";
+      if (c === 2) return "Partly Cloudy";
+      if (c === 3) return "Overcast";
+      if (c === 45 || c === 48) return "Fog";
+      if (c >= 51 && c <= 57) return "Drizzle";
+      if (c >= 61 && c <= 67) return "Rain";
+      if (c >= 71 && c <= 77) return "Snow";
+      if (c >= 80 && c <= 82) return "Rain Showers";
+      if (c >= 85 && c <= 86) return "Snow Showers";
+      if (c >= 95) return "Thunderstorm";
+      return "Conditions Updating";
     }
 
     async function refreshPasscodeStatus() {
@@ -537,7 +630,9 @@
       showError("");
       showOk("");
 
-      if (isRoster) {
+      if (isWind) {
+        loadLaunchSitesAndWind();
+      } else if (isRoster) {
         loadRoster();
       }
     }
@@ -569,6 +664,11 @@
         rosterBtn.classList.toggle("hidden", !isAdmin);
       }
 
+      const addSiteBox = document.getElementById("adminAddSiteBox");
+      if (addSiteBox) {
+        addSiteBox.classList.toggle("hidden", !isAdmin);
+      }
+
       if (!isAdmin) {
         rosterMembers = [];
         const rosterPanel = document.getElementById("tabPanelRoster");
@@ -576,6 +676,8 @@
           switchHubTab("profile");
         }
       }
+
+      renderLaunchSites();
     }
 
     async function createInitialPasscode() {
@@ -669,6 +771,176 @@
       showOk("Admin mode locked.");
       updateAdminUI();
     }
+    async function fetchSiteWind(site) {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(site.latitude)}&longitude=${encodeURIComponent(site.longitude)}&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code&wind_speed_unit=mph&timezone=auto`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Weather request failed");
+      const json = await res.json();
+      const cur = json.current || {};
+      return {
+        windSpeed: cur.wind_speed_10m !== undefined ? `${Math.round(cur.wind_speed_10m)} mph` : "-",
+        gusts: cur.wind_gusts_10m !== undefined ? `${Math.round(cur.wind_gusts_10m)} mph` : "-",
+        direction: degToCompass(cur.wind_direction_10m),
+        condition: wmoToCondition(cur.weather_code),
+        updatedAt: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      };
+    }
+
+    function renderLaunchSites() {
+      const listEl = document.getElementById("launchSitesList");
+      if (!listEl) return;
+
+      if (!launchSites.length) {
+        listEl.innerHTML = `<p class="muted-note">No launch sites added yet. Unlock Admin to add launch sites.</p>`;
+        return;
+      }
+
+      const isAdmin = Boolean(verifiedAdminPasscode);
+
+      listEl.innerHTML = launchSites.map((site) => {
+        const w = siteWeatherMap[site.id] || {
+          windSpeed: "...",
+          gusts: "...",
+          direction: "...",
+          condition: "Loading...",
+          updatedAt: ""
+        };
+
+        return `
+          <div class="site-card">
+            <div class="site-top">
+              <strong>${escapeHtml(site.name)}</strong>
+              <span class="pill">${escapeHtml(w.condition)}</span>
+            </div>
+            <p class="muted-note">
+              ${site.ideal_direction ? `Best Dir: <strong>${escapeHtml(site.ideal_direction)}</strong> · ` : ""}
+              Coords: ${Number(site.latitude).toFixed(4)}, ${Number(site.longitude).toFixed(4)}
+            </p>
+            <div class="wind-grid">
+              <div class="wind-box">
+                <div class="wind-val">${escapeHtml(w.windSpeed)}</div>
+                <div class="wind-lbl">Wind</div>
+              </div>
+              <div class="wind-box">
+                <div class="wind-val">${escapeHtml(w.gusts)}</div>
+                <div class="wind-lbl">Gusts</div>
+              </div>
+              <div class="wind-box">
+                <div class="wind-val">${escapeHtml(w.direction)}</div>
+                <div class="wind-lbl">Direction</div>
+              </div>
+            </div>
+            ${site.notes ? `<p class="muted-note" style="margin-bottom: 6px;">${escapeHtml(site.notes)}</p>` : ""}
+            <div class="site-top" style="margin-bottom:0;">
+              <span class="muted-note">${w.updatedAt ? `Updated ${escapeHtml(w.updatedAt)}` : ""}</span>
+              ${isAdmin ? `<button type="button" class="danger-btn" onclick="deleteLaunchSite('${escapeHtml(site.id)}')">Remove</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadLaunchSitesAndWind() {
+      const client = getClient();
+      if (!client) return;
+
+      const { data, error } = await client
+        .from("zfly_launch_sites")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        showError(error.message || "Could not load launch sites.");
+        return;
+      }
+
+      launchSites = data || [];
+      renderLaunchSites();
+
+      await Promise.all(launchSites.map(async (site) => {
+        try {
+          siteWeatherMap[site.id] = await fetchSiteWind(site);
+        } catch (err) {
+          siteWeatherMap[site.id] = {
+            windSpeed: "-",
+            gusts: "-",
+            direction: "-",
+            condition: "Unavailable",
+            updatedAt: ""
+          };
+        }
+      }));
+
+      renderLaunchSites();
+      const noteEl = document.getElementById("windSyncNote");
+      if (noteEl && launchSites.length) {
+        noteEl.textContent = `Live conditions per launch site · Last synced ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+      }
+    }
+
+    async function addLaunchSite() {
+      const client = getClient();
+      if (!client || !verifiedAdminPasscode) return;
+
+      showError("");
+      showOk("");
+
+      const name = (document.getElementById("siteNameInput")?.value || "").trim();
+      const ideal_direction = (document.getElementById("siteDirInput")?.value || "").trim();
+      const latRaw = (document.getElementById("siteLatInput")?.value || "").trim();
+      const lonRaw = (document.getElementById("siteLonInput")?.value || "").trim();
+      const notes = (document.getElementById("siteNotesInput")?.value || "").trim();
+
+      const latitude = Number(latRaw);
+      const longitude = Number(lonRaw);
+
+      if (!name || Number.isNaN(latitude) || Number.isNaN(longitude)) {
+        return showError("Enter a valid site name, latitude, and longitude.");
+      }
+
+      const { error } = await client.rpc("zfly_add_launch_site", {
+        p_passcode: verifiedAdminPasscode,
+        p_name: name,
+        p_latitude: latitude,
+        p_longitude: longitude,
+        p_ideal_direction: ideal_direction,
+        p_notes: notes
+      });
+
+      if (error) {
+        return showError(error.message || "Could not add launch site.");
+      }
+
+      document.getElementById("siteNameInput").value = "";
+      document.getElementById("siteDirInput").value = "";
+      document.getElementById("siteLatInput").value = "";
+      document.getElementById("siteLonInput").value = "";
+      document.getElementById("siteNotesInput").value = "";
+
+      showOk(`Added ${name}.`);
+      await loadLaunchSitesAndWind();
+    }
+
+    async function deleteLaunchSite(siteId) {
+      const client = getClient();
+      if (!client || !verifiedAdminPasscode) return;
+
+      showError("");
+      showOk("");
+
+      const { error } = await client.rpc("zfly_delete_launch_site", {
+        p_passcode: verifiedAdminPasscode,
+        p_site_id: siteId
+      });
+
+      if (error) {
+        return showError(error.message || "Could not remove launch site.");
+      }
+
+      delete siteWeatherMap[siteId];
+      showOk("Launch site removed.");
+      await loadLaunchSitesAndWind();
+    }
 
     function renderProfile(profile) {
       document.getElementById("headerPilotTitle").textContent = `Pilot Active · ${profile.display_name || "Pilot"}`;
@@ -684,6 +956,15 @@
       document.getElementById("authCard").classList.add("hidden");
       document.getElementById("hubShell").classList.remove("hidden");
       renderProfile(currentProfile);
+      loadLaunchSitesAndWind();
+      if (!windTimer) {
+        windTimer = setInterval(() => {
+          const windPanel = document.getElementById("tabPanelWind");
+          if (currentUser && windPanel && !windPanel.classList.contains("hidden")) {
+            loadLaunchSitesAndWind();
+          }
+        }, 300000);
+      }
     }
 
     function renderAuth() {
