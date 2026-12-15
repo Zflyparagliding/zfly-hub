@@ -1366,9 +1366,18 @@ async function sendMessage() {
   const user = userData?.user;
   if (!user) return;
 
-  const authorName = (typeof currentProfile !== "undefined" && currentProfile?.callsign)
-    ? currentProfile.callsign
-    : (user.email ? user.email.split("@")[0] : "Pilot");
+    const headerText = document.getElementById("headerPilotTitle")?.textContent || "";
+  const headerName = headerText.includes("·") ? headerText.split("·").pop().trim() : "";
+  const authorName =
+    (typeof currentProfile !== "undefined" && (
+      currentProfile?.callsign ||
+      currentProfile?.full_name ||
+      currentProfile?.display_name ||
+      currentProfile?.name
+    )) ||
+    headerName ||
+    (user.email ? user.email.split("@")[0] : "Pilot");
+
   const authorRole = (typeof currentProfile !== "undefined" && currentProfile?.status)
     ? currentProfile.status
     : "trainee";
