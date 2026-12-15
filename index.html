@@ -417,6 +417,8 @@
         <div id="hubTabBar" class="hub-tabs">
           <button id="hubTabProfile" type="button" class="tab-btn active" onclick="switchHubTab('profile')">My Profile</button>
           <button id="hubTabWind" type="button" class="tab-btn" onclick="switchHubTab('wind')">Launch &amp; Wind</button>
+          <button id="hubTabChat" type="button" class="tab-btn" onclick="switchHubTab('chat')">Crew Chat</button>
+
           <button id="hubTabRoster" type="button" class="tab-btn hidden" onclick="switchHubTab('roster')">Admin Roster</button>
         </div>
       </div>
@@ -482,6 +484,23 @@
         </div>
 
         <div id="launchSitesList"></div>
+      </div>
+
+      <div id="tabPanelChat" class="card hub-card hidden">
+        <div class="site-top" style="margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;">Crew Chat</h3>
+            <p class="muted-note" style="margin:2px 0 0;">Trainee &amp; Instructor Check-Ins</p>
+          </div>
+          <button type="button" class="secondary" onclick="loadMessages()">Refresh</button>
+        </div>
+        <div id="chatList" style="max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+          <p class="muted-note">Loading messages...</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="chatInput" placeholder="Message the crew..." maxlength="500" style="flex:1;" onkeydown="if(event.key==='Enter'){sendMessage();}">
+          <button type="button" class="primary" style="width:auto;" onclick="sendMessage()">Send</button>
+        </div>
       </div>
 
       <div id="tabPanelRoster" class="card hub-card hidden">
@@ -618,14 +637,23 @@
       const isProfile = tabName === "profile";
       const isWind = tabName === "wind";
       const isRoster = tabName === "roster";
+      const isChat = tabName === "chat";
 
       document.getElementById("hubTabProfile").classList.toggle("active", isProfile);
       document.getElementById("hubTabWind").classList.toggle("active", isWind);
       document.getElementById("hubTabRoster").classList.toggle("active", isRoster);
 
+    document.getElementById("hubTabChat").classList.toggle("active", isChat);
+
+
       document.getElementById("tabPanelProfile").classList.toggle("hidden", !isProfile);
       document.getElementById("tabPanelWind").classList.toggle("hidden", !isWind);
       document.getElementById("tabPanelRoster").classList.toggle("hidden", !isRoster);
+      document.getElementById("tabPanelChat").classList.toggle("hidden", !isChat);
+      if (isChat && typeof loadMessages === "function") {
+        loadMessages();
+      }
+
 
       showError("");
       showOk("");
@@ -1279,6 +1307,109 @@
         renderAuth();
       }
     });
+async function loadMessages() {
+  const client = getClient();
+  const listEl = document.getElementById("chatList");
+  if (!client || !listEl) return;
+
+  const { data, error } = await client
+    .from("zfly_messages")
+    .select("*")
+    .order("created_at", { ascending: true })
+    .limit(60);
+
+  if (error) {
+    if (verifiedAdminPasscode) {
+      showError(error.message || "Could not load messages.");
+    }
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    listEl.innerHTML = '<p class="muted-note">No messages yet. Say hello to the crew!</p>';
+    return;
+  }
+
+  const isAdmin = Boolean(verifiedAdminPasscode);
+  listEl.innerHTML = data.map((msg) => {
+    const timeStr = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+    const roleLabel = escapeHtml(msg.author_role || "trainee");
+    const delBtn = isAdmin
+      ? `<button type="button" class="danger-btn" style="padding:2px 8px; font-size:11px;" onclick="deleteMessage('${escapeHtml(msg.id)}')">Delete</button>`
+      : "";
+    return `
+      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:8px 10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+          <span style="font-weight:600; font-size:13px;">${escapeHtml(msg.author_name || "Pilot")} <span class="muted-note" style="font-weight:400;">(${roleLabel})</span></span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="muted-note" style="font-size:11px;">${escapeHtml(timeStr)}</span>
+            ${delBtn}
+          </div>
+        </div>
+        <div style="font-size:14px; line-height:1.35; word-break:break-word;">${escapeHtml(msg.body || "")}</div>
+      </div>
+    `;
+  }).join("");
+
+  listEl.scrollTop = listEl.scrollHeight;
+}
+
+async function sendMessage() {
+  const client = getClient();
+  const input = document.getElementById("chatInput");
+  if (!client || !input) return;
+
+  const body = input.value.trim();
+  if (!body) return;
+
+  const { data: userData } = await client.auth.getUser();
+  const user = userData?.user;
+  if (!user) return;
+
+  const authorName = (typeof currentProfile !== "undefined" && currentProfile?.callsign)
+    ? currentProfile.callsign
+    : (user.email ? user.email.split("@")[0] : "Pilot");
+  const authorRole = (typeof currentProfile !== "undefined" && currentProfile?.status)
+    ? currentProfile.status
+    : "trainee";
+
+  input.disabled = true;
+  const { error } = await client.from("zfly_messages").insert({
+    user_id: user.id,
+    author_name: authorName,
+    author_role: authorRole,
+    body
+  });
+  input.disabled = false;
+
+  if (error) {
+    if (verifiedAdminPasscode) {
+      showError(error.message || "Could not send message.");
+    }
+    return;
+  }
+
+  input.value = "";
+  await loadMessages();
+}
+
+async function deleteMessage(messageId) {
+  const client = getClient();
+  if (!client || !verifiedAdminPasscode) return;
+
+  const { error } = await client.rpc("zfly_admin_delete_message", {
+    p_passcode: verifiedAdminPasscode,
+    p_message_id: messageId
+  });
+
+  if (error) {
+    showError(error.message || "Could not delete message.");
+    return;
+  }
+
+  await loadMessages();
+}
+
   </script>
 </body>
 </html>
