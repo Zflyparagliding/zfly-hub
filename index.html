@@ -1366,17 +1366,18 @@ async function sendMessage() {
   const user = userData?.user;
   if (!user) return;
 
-    const headerText = document.getElementById("headerPilotTitle")?.textContent || "";
-  const headerName = headerText.includes("·") ? headerText.split("·").pop().trim() : "";
+     const profileOutName = (document.getElementById("outName")?.textContent || "").trim();
+  const validOutName = (profileOutName && profileOutName !== "-") ? profileOutName : "";
   const authorName =
+    validOutName ||
     (typeof currentProfile !== "undefined" && (
+      currentProfile?.pilot_name ||
       currentProfile?.callsign ||
       currentProfile?.full_name ||
-      currentProfile?.display_name ||
       currentProfile?.name
     )) ||
-    headerName ||
     (user.email ? user.email.split("@")[0] : "Pilot");
+
 
   const authorRole = (typeof currentProfile !== "undefined" && currentProfile?.status)
     ? currentProfile.status
