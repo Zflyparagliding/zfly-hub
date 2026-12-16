@@ -1643,7 +1643,7 @@
 
       await loadMessages();
     }
-    // =====================================================================
+    //     // =====================================================================
     // [PRESENCE HEARTBEAT, PILOT ROSTER & PRIVATE MESSAGES ENGINE]
     // Tracks online status via zfly_profiles.last_seen_at and manages
     // 1-on-1 messages in public.zfly_direct_messages.
@@ -1671,11 +1671,15 @@
         .eq("id", user.id);
     }
 
-    // Loads pilot roster with online/offline status & clickable pilot names
+    // Loads OTHER pilots (excludes logged-in user) with online/offline status
     async function loadPilotRoster() {
       const sb = getClient();
       const container = document.getElementById("pilotRosterContainer");
       if (!sb || !container) return;
+
+      // Get current signed-in user so we don't list yourself in the DM picker
+      const { data: authData } = await sb.auth.getUser();
+      const myUserId = authData?.user?.id || currentUser?.id || null;
 
       const { data, error } = await sb
         .from("zfly_profiles")
@@ -1687,13 +1691,19 @@
         return;
       }
 
+      // Keep full list in cachedPilots for inbox/thread name lookups,
+      // but filter out your own ID when rendering selectable DM targets
       cachedPilots = data || [];
-      if (!cachedPilots.length) {
-        container.innerHTML = `<p class="muted-note">No pilots found in roster.</p>`;
+      const otherPilots = myUserId
+        ? cachedPilots.filter((p) => p.id !== myUserId)
+        : cachedPilots;
+
+      if (!otherPilots.length) {
+        container.innerHTML = `<p class="muted-note">No other pilots in the roster yet.</p>`;
         return;
       }
 
-      container.innerHTML = cachedPilots.map((pilot) => {
+      container.innerHTML = otherPilots.map((pilot) => {
         const online = isPilotOnline(pilot.last_seen_at);
         const statusHtml = online
           ? `<span class="status-online">● Online</span>`
@@ -1706,6 +1716,7 @@
         return `
           <div class="pilot-row">
             <div>
+              <!-- [CLICKABLE PILOT NAME] Opens 1-on-1 private message thread -->
               <button type="button" class="pilot-link-btn" onclick="openDmThread('${escapeHtml(pilot.id)}', '${jsSafeName}')">${safeName}</button>
               <div class="muted-note">${safeWing}</div>
             </div>
@@ -1715,8 +1726,19 @@
       }).join("");
     }
 
-    // Switches to Messages tab and opens a 1-on-1 thread with partnerId
+    // Switches to Messages tab and opens a 1-on-1 thread with another pilot
     async function openDmThread(partnerId, partnerName) {
+      const sb = getClient();
+      const { data: authData } = sb ? await sb.auth.getUser() : { data: {} };
+      const myUserId = authData?.user?.id || currentUser?.id || null;
+
+      // Safety guard: never allow opening a DM thread with yourself
+      if (myUserId && partnerId === myUserId) {
+        showError("You can't send a private message to yourself.");
+        return;
+      }
+
+      showError("");
       activeDmPartner = { id: partnerId, name: partnerName || "Pilot" };
       switchHubTab("messages");
 
@@ -1776,6 +1798,7 @@
       const conversations = new Map();
       for (const msg of rows) {
         const partnerId = msg.sender_id === user.id ? msg.recipient_id : msg.sender_id;
+        if (partnerId === user.id) continue;
         if (!conversations.has(partnerId)) {
           const partnerName = msg.sender_id === user.id
             ? (nameById[partnerId] || "Pilot")
@@ -1894,3 +1917,4 @@
   </script>
 </body>
 </html>
+
