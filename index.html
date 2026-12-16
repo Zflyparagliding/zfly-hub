@@ -418,6 +418,25 @@
           <button id="hubTabProfile" type="button" class="tab-btn active" onclick="switchHubTab('profile')">My Profile</button>
           <button id="hubTabWind" type="button" class="tab-btn" onclick="switchHubTab('wind')">Launch &amp; Wind</button>
           <button id="hubTabChat" type="button" class="tab-btn" onclick="switchHubTab('chat')">Crew Chat</button>
+        <div id="tabPanelPilots" class="card hub-card hidden">
+          <h3>Pilot Roster</h3>
+          <p>Tap any pilot name to open a private message.</p>
+          <div id="pilotRosterContainer">Loading pilots...</div>
+        </div>
+
+        <div id="tabPanelMessages" class="card hub-card hidden">
+          <h3>Private Messages</h3>
+          <div id="dmThreadBar" class="hidden">
+            <strong id="dmActivePilotName"></strong>
+            <button type="button" class="tab-btn" onclick="backToDmInbox()">Inbox</button>
+          </div>
+          <div id="dmInboxContainer">Loading messages...</div>
+          <div id="dmThreadContainer" class="hidden">
+            <div id="dmMessageList"></div>
+            <input id="dmInput" type="text" placeholder="Write a private message..." />
+            <button type="button" onclick="sendPrivateMessage()">Send</button>
+          </div>
+        </div>
 
           <button id="hubTabRoster" type="button" class="tab-btn hidden" onclick="switchHubTab('roster')">Admin Roster</button>
         </div>
@@ -1419,6 +1438,219 @@ async function deleteMessage(messageId) {
 
   await loadMessages();
 }
+(function initZflyRosterAndDm() {
+  const db = (typeof client !== 'undefined' && client) || (typeof supabaseClient !== 'undefined' && supabaseClient) || window.client || window.supabaseClient || window.sb || window.supabase;
+  let activeDmTarget = null;
+  let pilotsCache = [];
+
+  const origSwitchHubTab = window.switchHubTab;
+  window.switchHubTab = function (tabName) {
+    if (typeof origSwitchHubTab === 'function') origSwitchHubTab(tabName);
+
+    const panels = document.querySelectorAll('[id^="tabPanel"]');
+    panels.forEach((p) => {
+      if (p.id === 'tabPanelPilots' || p.id === 'tabPanelMessages') {
+        p.classList.add('hidden');
+        p.style.display = 'none';
+      }
+    });
+
+    const buttons = document.querySelectorAll('#hubTabBar .tab-btn');
+    buttons.forEach((b) => b.classList.remove('active'));
+
+    if (tabName === 'pilots') {
+      panels.forEach((p) => {
+        if (p.id !== 'tabPanelPilots') {
+          p.classList.add('hidden');
+          p.style.display = 'none';
+        }
+      });
+      const panel = document.getElementById('tabPanelPilots');
+      const btn = document.getElementById('hubTabPilots');
+      if (panel) { panel.classList.remove('hidden'); panel.style.display = 'block'; }
+      if (btn) btn.classList.add('active');
+      loadPilots();
+    } else if (tabName === 'messages') {
+      panels.forEach((p) => {
+        if (p.id !== 'tabPanelMessages') {
+          p.classList.add('hidden');
+          p.style.display = 'none';
+        }
+      });
+      const panel = document.getElementById('tabPanelMessages');
+      const btn = document.getElementById('hubTabMessages');
+      if (panel) { panel.classList.remove('hidden'); panel.style.display = 'block'; }
+      if (btn) btn.classList.add('active');
+      loadDmInbox();
+    }
+  };
+
+  function isOnline(lastSeen) {
+    if (!lastSeen) return false;
+    const age = Date.now() - new Date(lastSeen).getTime();
+    return age >= 0 && age <= 5 * 60 * 1000;
+  }
+
+  async function pingPresence() {
+    if (!db || !db.auth) return;
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return;
+    await db.from('zfly_profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', user.id);
+  }
+
+  async function loadPilots() {
+    const box = document.getElementById('pilotRosterContainer');
+    if (!db || !box) return;
+    const { data, error } = await db
+      .from('zfly_profiles')
+      .select('id, display_name, wing_rating, member_code, last_seen_at')
+      .order('display_name', { ascending: true });
+
+    if (error) {
+      box.textContent = 'Error loading roster.';
+      return;
+    }
+
+    pilotsCache = data || [];
+    box.innerHTML = pilotsCache.map((p) => {
+      const status = isOnline(p.last_seen_at) ? 'Online' : 'Offline';
+      const safeName = (p.display_name || 'Pilot').replace(/'/g, "\\'");
+      return `<div style="padding:8px 0;border-bottom:1px solid #333;">
+        <button type="button" onclick="openDmWith('${p.id}','${safeName}')" style="background:none;border:none;color:inherit;font-weight:bold;cursor:pointer;padding:0;">
+          ${p.display_name || 'Pilot'}
+        </button>
+        <span> — ${p.wing_rating || 'Pilot'} · <strong>${status}</strong></span>
+      </div>`;
+    }).join('') || '<p>No pilots found.</p>';
+  }
+
+  window.openDmWith = function (pilotId, pilotName) {
+    activeDmTarget = { id: pilotId, name: pilotName };
+    window.switchHubTab('messages');
+    document.getElementById('dmThreadBar').classList.remove('hidden');
+    document.getElementById('dmThreadBar').style.display = 'block';
+    document.getElementById('dmActivePilotName').textContent = 'Chat with ' + pilotName;
+    document.getElementById('dmInboxContainer').style.display = 'none';
+    document.getElementById('dmThreadContainer').classList.remove('hidden');
+    document.getElementById('dmThreadContainer').style.display = 'block';
+    loadThread(pilotId);
+  };
+
+  window.backToDmInbox = function () {
+    activeDmTarget = null;
+    document.getElementById('dmThreadBar').style.display = 'none';
+    document.getElementById('dmThreadContainer').style.display = 'none';
+    document.getElementById('dmInboxContainer').style.display = 'block';
+    loadDmInbox();
+  };
+
+  async function loadDmInbox() {
+    const inbox = document.getElementById('dmInboxContainer');
+    if (!db || !inbox) return;
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return;
+
+    const { data, error } = await db
+      .from('zfly_direct_messages')
+      .select('id, sender_id, recipient_id, sender_name, body, read_at, created_at')
+      .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      inbox.textContent = 'Error loading messages.';
+      return;
+    }
+
+    const unread = (data || []).filter((m) => m.recipient_id === user.id && !m.read_at).length;
+    const badge = document.getElementById('dmUnreadCount');
+    if (badge) badge.textContent = unread > 0 ? `(${unread})` : '';
+
+    if (!pilotsCache.length) {
+      const { data: profs } = await db.from('zfly_profiles').select('id, display_name');
+      pilotsCache = profs || [];
+    }
+    const nameMap = Object.fromEntries(pilotsCache.map((p) => [p.id, p.display_name || 'Pilot']));
+    const threads = new Map();
+
+    for (const m of data || []) {
+      const otherId = m.sender_id === user.id ? m.recipient_id : m.sender_id;
+      if (!threads.has(otherId)) {
+        const label = m.sender_id === user.id ? (nameMap[otherId] || 'Pilot') : (m.sender_name || nameMap[otherId] || 'Pilot');
+        const safeLabel = label.replace(/'/g, "\\'");
+        threads.set(otherId, { otherId, label, safeLabel, body: m.body });
+      }
+    }
+
+    const list = Array.from(threads.values());
+    inbox.innerHTML = list.length
+      ? list.map((t) => `<div style="padding:8px 0;border-bottom:1px solid #333;">
+          <button type="button" onclick="openDmWith('${t.otherId}','${t.safeLabel}')" style="background:none;border:none;color:inherit;cursor:pointer;padding:0;text-align:left;">
+            <strong>${t.label}</strong>: ${t.body}
+          </button>
+        </div>`).join('')
+      : '<p>No private messages yet. Tap a pilot name in Pilots to start one.</p>';
+  }
+
+  async function loadThread(otherId) {
+    const listEl = document.getElementById('dmMessageList');
+    if (!db || !listEl) return;
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return;
+
+    const { data, error } = await db
+      .from('zfly_direct_messages')
+      .select('id, sender_id, recipient_id, sender_name, body, created_at')
+      .or(`and(sender_id.eq.${user.id},recipient_id.eq.${otherId}),and(sender_id.eq.${otherId},recipient_id.eq.${user.id})`)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      listEl.textContent = 'Error loading thread.';
+      return;
+    }
+
+    listEl.innerHTML = (data || []).map((m) => {
+      const author = m.sender_id === user.id ? 'You' : (m.sender_name || 'Pilot');
+      return `<p style="margin:6px 0;"><strong>${author}:</strong> ${m.body}</p>`;
+    }).join('');
+
+    await db.from('zfly_direct_messages')
+      .update({ read_at: new Date().toISOString() })
+      .eq('sender_id', otherId)
+      .eq('recipient_id', user.id)
+      .is('read_at', null);
+  }
+
+  window.sendPrivateMessage = async function () {
+    const input = document.getElementById('dmInput');
+    if (!db || !activeDmTarget || !input) return;
+    const body = input.value.trim();
+    if (!body) return;
+
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return;
+
+    const outNameEl = document.getElementById('outName');
+    const cachedMe = pilotsCache.find((p) => p.id === user.id);
+    const senderName = (outNameEl && outNameEl.textContent && outNameEl.textContent !== '--'
+      ? outNameEl.textContent
+      : (cachedMe && cachedMe.display_name) || user.email || 'Pilot').trim();
+
+    const { error } = await db.from('zfly_direct_messages').insert({
+      sender_id: user.id,
+      recipient_id: activeDmTarget.id,
+      sender_name: senderName,
+      body
+    });
+
+    if (!error) {
+      input.value = '';
+      loadThread(activeDmTarget.id);
+    }
+  };
+
+  pingPresence();
+  setInterval(pingPresence, 60000);
+})();
 
   </script>
 </body>
