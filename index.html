@@ -1221,7 +1221,7 @@
       updateAdminUI();
     }
 
-    function renderRoster() {
+        function renderRoster() {
       const container = document.getElementById("rosterList");
       if (!container) return;
 
@@ -1242,6 +1242,8 @@
         const safeRole = escapeHtml(m.role || "trainee");
         const safeWing = escapeHtml(m.wing_rating || "");
         const safeEmail = escapeHtml(m.email || "");
+        const jsSafeName = (m.display_name || "this member").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const isSelf = currentUser && m.id === currentUser.id;
 
         return `
           <div class="member-card">
@@ -1272,8 +1274,9 @@
                 <label>Wing / Rating</label>
                 <input id="wing-${safeId}" type="text" value="${safeWing}" />
               </div>
-              <div class="full">
-                <button type="button" class="primary" onclick="saveMember('${safeId}')">Save Member Changes</button>
+              <div class="full" style="display:flex; gap:8px;">
+                <button type="button" class="primary" style="flex:1;" onclick="saveMember('${safeId}')">Save Member Changes</button>
+                ${isSelf ? "" : `<button type="button" class="danger-btn" onclick="deleteMember('${safeId}', '${jsSafeName}')">Remove</button>`}
               </div>
             </div>
           </div>
@@ -1332,6 +1335,36 @@
       showOk(`Updated ${data?.display_name || "member"}.`);
       await loadRoster();
     }
+
+    // [ADMIN ROSTER: DELETE MEMBER] Permanently removes a member's auth login, profile & messages
+    async function deleteMember(memberId, memberName) {
+      const client = getClient();
+      if (!client || !verifiedAdminPasscode) return;
+      if (currentUser && memberId === currentUser.id) {
+        return showError("You cannot remove your own active admin account.");
+      }
+
+      if (!window.confirm(`Permanently remove ${memberName || "this member"} and delete their account?`)) {
+        return;
+      }
+
+      showError("");
+      showOk("");
+
+      const { error } = await client.rpc("zfly_admin_delete_member", {
+        p_passcode: verifiedAdminPasscode,
+        p_member_id: memberId
+      });
+
+      if (error) {
+        showError(error.message || "Could not remove member.");
+        return;
+      }
+
+      showOk(`Removed ${memberName || "member"}.`);
+      await loadRoster();
+    }
+
     // =====================================================================
     // [SESSION, AUTHENTICATION & CREW CHAT]
     // =====================================================================
