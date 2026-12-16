@@ -1,11 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- Character encoding & responsive mobile viewport -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Z-Fly Paragliding Hub</title>
+
+  <!-- Supabase JS v2 SDK loaded from CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
+    /* =====================================================================
+       [CSS THEME VARIABLES] Color palette & border tokens for the hub
+       ===================================================================== */
     :root {
       --bg: #0b111e;
       --card: #121b2e;
@@ -13,14 +20,17 @@
       --text: #eef4ff;
       --muted: #9eb0cf;
       --accent: #22a6f2;
-      --accent-2: #1682c2;
+      --accent-2: #38bdf8;
       --danger-bg: rgba(185, 28, 28, 0.25);
       --danger-border: rgba(248, 113, 113, 0.55);
       --ok-bg: rgba(21, 128, 61, 0.22);
       --ok-border: rgba(74, 222, 128, 0.45);
       --border: rgba(148, 163, 184, 0.2);
     }
+
+    /* Reset box sizing and set base page layout */
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -29,16 +39,21 @@
       min-height: 100vh;
       padding: 14px;
     }
+
+    /* Centered container width for mobile & desktop */
     .wrap {
       max-width: 640px;
       margin: 0 auto;
     }
+
+    /* Top brand header row ("Z-FLY" badge + title) */
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
       margin-bottom: 12px;
     }
+
     .badge {
       background: var(--accent);
       color: #041019;
@@ -53,11 +68,14 @@
       font-size: 19px;
       line-height: 1.2;
     }
+
     .brand p {
       margin: 2px 0 0;
       color: var(--muted);
       font-size: 12px;
     }
+
+    /* Main card container used for auth & hub sections */
     .card {
       position: relative;
       background: var(--card);
@@ -68,23 +86,31 @@
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
       margin-bottom: 12px;
     }
+
     .hub-card {
       padding-bottom: 14px;
     }
+
+    /* Auth mode tabs (Sign In / Join with Invite) */
     .tabs {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-bottom: 12px;
     }
+
+    /* [HUB TAB BAR GRID] 2-column grid by default; 3 columns when admin tab unlocks */
     .hub-tabs {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
+
     .hub-tabs.has-admin {
       grid-template-columns: repeat(3, 1fr);
     }
+
+    /* Shared tab button styling */
     .tab-btn {
       padding: 9px 8px;
       border-radius: 10px;
@@ -95,31 +121,39 @@
       font-size: 13px;
       cursor: pointer;
     }
+
+    /* Active selected tab highlight */
     .tab-btn.active {
       background: var(--accent);
       color: #041019;
       border-color: transparent;
     }
+
+    /* Form fields, inputs & buttons */
     .field {
       margin-bottom: 10px;
     }
+
     label {
       display: block;
       font-size: 12px;
       color: var(--muted);
       margin-bottom: 4px;
     }
+
     input, select, button.primary {
       width: 100%;
       border-radius: 10px;
       font-size: 14px;
     }
+
     input, select {
       padding: 9px 11px;
       border: 1px solid var(--border);
       background: #0d1526;
       color: var(--text);
     }
+
     button.primary {
       padding: 10px 12px;
       border: none;
@@ -128,10 +162,12 @@
       font-weight: 700;
       cursor: pointer;
     }
+
     button.primary:hover {
       background: var(--accent-2);
       color: #ffffff;
     }
+
     button.secondary {
       padding: 8px 11px;
       border-radius: 10px;
@@ -142,6 +178,7 @@
       font-size: 12px;
       cursor: pointer;
     }
+
     button.danger-btn {
       padding: 6px 10px;
       border-radius: 8px;
@@ -152,6 +189,7 @@
       font-size: 12px;
       cursor: pointer;
     }
+    /* [ADMIN CORNER BUTTON] Subtle trigger in bottom-right of login card */
     .admin-corner-btn {
       position: absolute;
       right: 12px;
@@ -166,9 +204,11 @@
       text-decoration: underline;
       text-underline-offset: 3px;
     }
+
     .admin-corner-btn:hover {
       color: var(--text);
     }
+
     .login-admin-panel {
       margin-top: 12px;
       padding: 11px;
@@ -176,23 +216,29 @@
       background: var(--card-2);
       border: 1px solid var(--border);
     }
+
     .admin-row {
       display: flex;
       gap: 8px;
       align-items: center;
       margin-bottom: 8px;
     }
+
     .admin-row:last-child {
       margin-bottom: 0;
     }
+
     .admin-row input {
       flex: 1;
       width: auto;
     }
+
     .admin-row button {
       width: auto;
       white-space: nowrap;
     }
+
+    /* Status & error alert boxes */
     .error-box, .ok-box {
       display: none;
       padding: 10px 12px;
@@ -201,19 +247,24 @@
       margin-bottom: 12px;
       word-break: break-word;
     }
+
     .error-box {
       background: var(--danger-bg);
       border: 1px solid var(--danger-border);
       color: #fecaca;
     }
+
     .ok-box {
       background: var(--ok-bg);
       border: 1px solid var(--ok-border);
       color: #bbf7d0;
     }
+
+    /* Utility class used across panels & controls to hide elements */
     .hidden {
       display: none !important;
     }
+
     .meta-row {
       display: flex;
       justify-content: space-between;
@@ -225,12 +276,15 @@
       margin-bottom: 7px;
       font-size: 13px;
     }
+
     .meta-row:last-child {
       margin-bottom: 0;
     }
+
     .meta-label {
       color: var(--muted);
     }
+
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -238,14 +292,17 @@
       gap: 10px;
       margin-bottom: 10px;
     }
+
     .top-bar h2 {
       margin: 0;
       font-size: 17px;
     }
+
     .btn-group {
       display: flex;
       gap: 6px;
     }
+
     .site-card, .member-card {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -253,9 +310,11 @@
       padding: 11px;
       margin-bottom: 10px;
     }
+
     .site-card:last-child, .member-card:last-child {
       margin-bottom: 0;
     }
+
     .site-top, .member-head {
       display: flex;
       justify-content: space-between;
@@ -263,12 +322,14 @@
       gap: 8px;
       margin-bottom: 6px;
     }
+
     .wind-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin: 8px 0;
     }
+
     .wind-box {
       background: #0d1526;
       border: 1px solid var(--border);
@@ -276,16 +337,19 @@
       padding: 8px;
       text-align: center;
     }
+
     .wind-val {
       font-size: 15px;
       font-weight: 700;
       color: var(--text);
     }
+
     .wind-lbl {
       font-size: 11px;
       color: var(--muted);
       margin-top: 2px;
     }
+
     .pill {
       font-size: 11px;
       padding: 3px 8px;
@@ -295,30 +359,106 @@
       font-weight: 700;
       text-transform: uppercase;
     }
+
     .edit-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-top: 8px;
     }
+
     .edit-grid .full {
       grid-column: 1 / -1;
     }
+
     .muted-note {
       color: var(--muted);
       font-size: 12px;
       line-height: 1.4;
       margin: 0;
     }
+
     hr.soft {
       border: none;
       border-top: 1px solid var(--border);
       margin: 10px 0;
     }
+
+    /* [ROSTER & DM STYLES] Rows, clickable pilot links, online status & unread badge */
+    .pilot-row,
+    .dm-thread-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+
+    .pilot-link-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .pilot-link-btn:hover {
+      color: var(--accent-2);
+      text-decoration: underline;
+    }
+
+    .status-online {
+      color: #4ade80;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .status-offline {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .unread-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #041019;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .dm-messages-box {
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .dm-bubble {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <!-- Top Brand Banner -->
     <div class="brand">
       <div class="badge">Z-FLY</div>
       <div>
@@ -327,15 +467,20 @@
       </div>
     </div>
 
+    <!-- Global Error & Success Alert Banners -->
     <div id="errorBox" class="error-box"></div>
     <div id="okBox" class="ok-box"></div>
 
+    <!-- ===================================================================
+         [AUTH CARD] Sign-In / Join Forms + Login Admin Passcode Panel
+         =================================================================== -->
     <div id="authCard" class="card">
       <div class="tabs">
         <button id="tabSignIn" type="button" class="tab-btn active" onclick="switchAuthMode('signin')">Sign In</button>
         <button id="tabJoin" type="button" class="tab-btn" onclick="switchAuthMode('join')">Join with Invite</button>
       </div>
 
+      <!-- Sign-In Form -->
       <form id="signInForm" onsubmit="handleSignIn(event)">
         <div class="field">
           <label for="loginEmail">Email</label>
@@ -348,6 +493,7 @@
         <button id="signInBtn" type="submit" class="primary">Sign In to Hub</button>
       </form>
 
+      <!-- Join with Invite Code Form -->
       <form id="joinForm" class="hidden" onsubmit="handleJoin(event)">
         <div class="field">
           <label for="inviteCode">Invite Code</label>
@@ -380,6 +526,7 @@
         <button id="joinBtn" type="submit" class="primary">Claim Pilot ID &amp; Join</button>
       </form>
 
+      <!-- Admin Passcode Unlock / Initial Setup Box -->
       <div id="loginAdminPanel" class="login-admin-panel hidden">
         <div class="top-bar">
           <strong style="font-size: 13px;">Admin Access</strong>
@@ -401,10 +548,14 @@
         </div>
       </div>
 
+      <!-- Bottom-Right Admin Trigger Button -->
       <button type="button" class="admin-corner-btn" onclick="toggleLoginAdminPanel()">Admin</button>
     </div>
-
+    <!-- ===================================================================
+         [HUB SHELL] Main signed-in hub container, tab buttons & panels
+         =================================================================== -->
     <div id="hubShell" class="hidden">
+      <!-- Top Pilot Header + Hub Navigation Tab Bar -->
       <div class="card hub-card">
         <div class="top-bar">
           <div>
@@ -414,67 +565,51 @@
           <button type="button" class="secondary" onclick="handleSignOut()">Sign Out</button>
         </div>
 
+        <!-- [HUB TAB BAR] Fixed to include Pilots and Messages tab buttons -->
         <div id="hubTabBar" class="hub-tabs">
           <button id="hubTabProfile" type="button" class="tab-btn active" onclick="switchHubTab('profile')">My Profile</button>
           <button id="hubTabWind" type="button" class="tab-btn" onclick="switchHubTab('wind')">Launch &amp; Wind</button>
           <button id="hubTabChat" type="button" class="tab-btn" onclick="switchHubTab('chat')">Crew Chat</button>
-        <div id="tabPanelPilots" class="card hub-card hidden">
-          <h3>Pilot Roster</h3>
-          <p>Tap any pilot name to open a private message.</p>
-          <div id="pilotRosterContainer">Loading pilots...</div>
-        </div>
-
-        <div id="tabPanelMessages" class="card hub-card hidden">
-          <h3>Private Messages</h3>
-          <div id="dmThreadBar" class="hidden">
-            <strong id="dmActivePilotName"></strong>
-            <button type="button" class="tab-btn" onclick="backToDmInbox()">Inbox</button>
-          </div>
-          <div id="dmInboxContainer">Loading messages...</div>
-          <div id="dmThreadContainer" class="hidden">
-            <div id="dmMessageList"></div>
-            <input id="dmInput" type="text" placeholder="Write a private message..." />
-            <button type="button" onclick="sendPrivateMessage()">Send</button>
-          </div>
-        </div>
-
+          <button id="hubTabPilots" type="button" class="tab-btn" onclick="switchHubTab('pilots')">Pilots</button>
+          <button id="hubTabMessages" type="button" class="tab-btn" onclick="switchHubTab('messages')">Messages <span id="dmUnreadCount" class="unread-badge" style="display:none;"></span></button>
           <button id="hubTabRoster" type="button" class="tab-btn hidden" onclick="switchHubTab('roster')">Admin Roster</button>
         </div>
       </div>
 
+      <!-- [PANEL 1: MY PROFILE] Displays current pilot info -->
       <div id="tabPanelProfile" class="card hub-card">
         <div class="meta-row">
           <span class="meta-label">Member ID</span>
-          <strong id="outMemberCode">-</strong>
+          <strong id="outMemberCode">--</strong>
         </div>
         <div class="meta-row">
           <span class="meta-label">Callsign / Name</span>
-          <strong id="outName">-</strong>
+          <strong id="outName">--</strong>
         </div>
         <div class="meta-row">
           <span class="meta-label">Status</span>
-          <strong id="outRole">-</strong>
+          <strong id="outRole">--</strong>
         </div>
         <div class="meta-row">
           <span class="meta-label">Wing / Rating</span>
-          <strong id="outWing">-</strong>
+          <strong id="outWing">--</strong>
         </div>
         <div class="meta-row">
           <span class="meta-label">Email</span>
-          <strong id="outEmail">-</strong>
+          <strong id="outEmail">--</strong>
         </div>
       </div>
+
+      <!-- [PANEL 2: LAUNCH & WIND] Live site wind conditions + admin site editor -->
       <div id="tabPanelWind" class="card hub-card hidden">
         <div class="top-bar">
           <h2>Launch Sites &amp; Live Wind</h2>
           <button type="button" class="secondary" onclick="loadLaunchSitesAndWind()">Refresh Wind</button>
         </div>
-        <p class="muted-note" id="windSyncNote" style="margin-bottom: 10px;">
-          Live conditions per launch site (auto-updates every 5 min while open).
-        </p>
+        <p class="muted-note" id="windSyncNote" style="margin-bottom: 10px;">Live conditions per launch site (auto-updates every 5 min while open).</p>
 
         <div id="adminAddSiteBox" class="member-card hidden" style="margin-bottom: 12px;">
-          <strong style="font-size: 13px; display:block; margin-bottom: 8px;">Add Launch Site (Admin)</strong>
+          <strong style="font-size: 13px; display: block; margin-bottom: 8px;">Add Launch Site (Admin)</strong>
           <div class="edit-grid" style="margin-top: 0;">
             <div>
               <label for="siteNameInput">Site Name</label>
@@ -505,6 +640,7 @@
         <div id="launchSitesList"></div>
       </div>
 
+      <!-- [PANEL 3: CREW CHAT] Shared group chat for all signed-in pilots -->
       <div id="tabPanelChat" class="card hub-card hidden">
         <div class="site-top" style="margin-bottom:10px;">
           <div>
@@ -513,15 +649,50 @@
           </div>
           <button type="button" class="secondary" onclick="loadMessages()">Refresh</button>
         </div>
+
         <div id="chatList" style="max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
           <p class="muted-note">Loading messages...</p>
         </div>
+
         <div style="display:flex; gap:8px;">
-          <input type="text" id="chatInput" placeholder="Message the crew..." maxlength="500" style="flex:1;" onkeydown="if(event.key==='Enter'){sendMessage();}">
+          <input type="text" id="chatInput" placeholder="Message the crew..." maxlength="500" style="flex:1;" onkeydown="if(event.key==='Enter'){sendMessage();}" />
           <button type="button" class="primary" style="width:auto;" onclick="sendMessage()">Send</button>
         </div>
       </div>
 
+      <!-- [PANEL 4: PILOT ROSTER] Shows all pilots + online status; tap name to DM -->
+      <div id="tabPanelPilots" class="card hub-card hidden">
+        <div class="top-bar">
+          <h2>Pilot Roster</h2>
+          <button type="button" class="secondary" onclick="loadPilotRoster()">Refresh</button>
+        </div>
+        <p class="muted-note" style="margin-bottom: 10px;">Tap any pilot's name to open a private message thread.</p>
+        <div id="pilotRosterContainer">
+          <p class="muted-note">Loading pilots...</p>
+        </div>
+      </div>
+
+      <!-- [PANEL 5: PRIVATE MESSAGES] Inbox list + active 1-on-1 DM thread -->
+      <div id="tabPanelMessages" class="card hub-card hidden">
+        <div class="top-bar">
+          <h2 id="dmHeaderTitle">Private Messages</h2>
+          <button id="dmBackBtn" type="button" class="secondary hidden" onclick="closeDmThread()">Inbox</button>
+        </div>
+
+        <div id="dmInboxContainer">
+          <p class="muted-note">Loading messages...</p>
+        </div>
+
+        <div id="dmThreadContainer" class="hidden">
+          <div id="dmMessageList" class="dm-messages-box"></div>
+          <div style="display:flex; gap:8px;">
+            <input id="dmInput" type="text" maxlength="500" placeholder="Write a private message..." style="flex:1;" onkeydown="if(event.key==='Enter'){sendPrivateMessage();}" />
+            <button type="button" class="primary" style="width:auto;" onclick="sendPrivateMessage()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- [PANEL 6: ADMIN ROSTER] Admin-only member management & passcode controls -->
       <div id="tabPanelRoster" class="card hub-card hidden">
         <div class="top-bar">
           <h2>Admin Roster</h2>
@@ -543,6 +714,9 @@
   </div>
 
   <script>
+    // =====================================================================
+    // [CONFIG & SHARED STATE] Supabase credentials, session & app state
+    // =====================================================================
     const SUPABASE_URL = "https://dauqmytfluosojmooayy.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_W5gUYtEW7ndZ1mGLrZsjig_p3mvF2zj";
     const REQUIRED_INVITE_CODE = "zfly2026";
@@ -558,6 +732,7 @@
     let verifiedAdminPasscode = sessionStorage.getItem(SESSION_ADMIN_KEY) || "";
     let passcodeExistsOnServer = true;
 
+    // [SUPABASE CLIENT GETTER] Initializes once and reuses supabaseClient
     function getClient() {
       if (!supabaseClient && window.supabase && typeof window.supabase.createClient === "function") {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -565,6 +740,7 @@
       return supabaseClient;
     }
 
+    // Shows or clears the red error box
     function showError(msg) {
       const box = document.getElementById("errorBox");
       if (!msg) {
@@ -576,6 +752,7 @@
       box.style.display = "block";
     }
 
+    // Shows or clears the green confirmation box
     function showOk(msg) {
       const box = document.getElementById("okBox");
       if (!msg) {
@@ -587,6 +764,7 @@
       box.style.display = "block";
     }
 
+    // Escapes HTML characters to prevent XSS in dynamic strings
     function escapeHtml(val) {
       return String(val ?? "")
         .replace(/&/g, "&amp;")
@@ -595,6 +773,7 @@
         .replace(/"/g, "&quot;");
     }
 
+    // Converts wind heading degrees (0-360) into compass direction
     function degToCompass(deg) {
       if (deg === null || deg === undefined || Number.isNaN(Number(deg))) return "-";
       const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
@@ -602,6 +781,7 @@
       return `${dirs[idx]} (${Math.round(Number(deg))}°)`;
     }
 
+    // Converts Open-Meteo WMO weather codes into readable labels
     function wmoToCondition(code) {
       const c = Number(code);
       if (c === 0) return "Clear Sky";
@@ -617,7 +797,10 @@
       if (c >= 95) return "Thunderstorm";
       return "Conditions Updating";
     }
-
+    // =====================================================================
+    // [TAB SWITCHER & ADMIN PASSCODE CONTROLS]
+    // Handles profile, wind, chat, pilots, messages, and admin roster tabs.
+    // =====================================================================
     async function refreshPasscodeStatus() {
       const client = getClient();
       if (!client) return;
@@ -648,6 +831,7 @@
       showOk("");
     }
 
+    // [MAIN HUB TAB SWITCHER] Switches active button & visible panel across all 6 tabs
     function switchHubTab(tabName) {
       if (tabName === "roster" && !verifiedAdminPasscode) {
         tabName = "profile";
@@ -657,30 +841,40 @@
       const isWind = tabName === "wind";
       const isRoster = tabName === "roster";
       const isChat = tabName === "chat";
+      const isPilots = tabName === "pilots";
+      const isMessages = tabName === "messages";
 
+      // Update active button state on all hub tabs
       document.getElementById("hubTabProfile").classList.toggle("active", isProfile);
       document.getElementById("hubTabWind").classList.toggle("active", isWind);
       document.getElementById("hubTabRoster").classList.toggle("active", isRoster);
+      document.getElementById("hubTabChat").classList.toggle("active", isChat);
+      document.getElementById("hubTabPilots").classList.toggle("active", isPilots);
+      document.getElementById("hubTabMessages").classList.toggle("active", isMessages);
 
-    document.getElementById("hubTabChat").classList.toggle("active", isChat);
-
-
+      // Show only the matching tab panel
       document.getElementById("tabPanelProfile").classList.toggle("hidden", !isProfile);
       document.getElementById("tabPanelWind").classList.toggle("hidden", !isWind);
       document.getElementById("tabPanelRoster").classList.toggle("hidden", !isRoster);
       document.getElementById("tabPanelChat").classList.toggle("hidden", !isChat);
-      if (isChat && typeof loadMessages === "function") {
-        loadMessages();
-      }
-
+      document.getElementById("tabPanelPilots").classList.toggle("hidden", !isPilots);
+      document.getElementById("tabPanelMessages").classList.toggle("hidden", !isMessages);
 
       showError("");
       showOk("");
 
+      // Trigger data loaders when opening specific tabs
+      if (isChat && typeof loadMessages === "function") {
+        loadMessages();
+      }
       if (isWind) {
         loadLaunchSitesAndWind();
       } else if (isRoster) {
         loadRoster();
+      } else if (isPilots && typeof loadPilotRoster === "function") {
+        loadPilotRoster();
+      } else if (isMessages && typeof loadDmInbox === "function") {
+        loadDmInbox();
       }
     }
 
@@ -818,6 +1012,9 @@
       showOk("Admin mode locked.");
       updateAdminUI();
     }
+    // =====================================================================
+    // [LAUNCH SITES, WIND WEATHER, PROFILE & ADMIN ROSTER]
+    // =====================================================================
     async function fetchSiteWind(site) {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(site.latitude)}&longitude=${encodeURIComponent(site.longitude)}&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code&wind_speed_unit=mph&timezone=auto`;
       const res = await fetch(url);
@@ -896,7 +1093,7 @@
         .select("*")
         .order("created_at", { ascending: true });
 
-            if (error) {
+      if (error) {
         if (verifiedAdminPasscode) {
           showError(error.message || "Could not load launch sites.");
         }
@@ -1006,6 +1203,8 @@
       document.getElementById("hubShell").classList.remove("hidden");
       renderProfile(currentProfile);
       loadLaunchSitesAndWind();
+      if (typeof updatePresenceHeartbeat === "function") updatePresenceHeartbeat();
+      if (typeof loadDmInbox === "function") loadDmInbox();
       if (!windTimer) {
         windTimer = setInterval(() => {
           const windPanel = document.getElementById("tabPanelWind");
@@ -1133,7 +1332,9 @@
       showOk(`Updated ${data?.display_name || "member"}.`);
       await loadRoster();
     }
-
+    // =====================================================================
+    // [SESSION, AUTHENTICATION & CREW CHAT]
+    // =====================================================================
     async function ensureProfile(user, overrides = {}) {
       const client = getClient();
       if (!client || !user) return null;
@@ -1302,6 +1503,7 @@
       renderAuth();
     }
 
+    // [PAGE STARTUP] Verifies Supabase, checks admin passcode & restores session
     window.addEventListener("DOMContentLoaded", async () => {
       const client = getClient();
       if (!client) {
@@ -1326,332 +1528,369 @@
         renderAuth();
       }
     });
-async function loadMessages() {
-  const client = getClient();
-  const listEl = document.getElementById("chatList");
-  if (!client || !listEl) return;
 
-  const { data, error } = await client
-    .from("zfly_messages")
-    .select("*")
-    .order("created_at", { ascending: true })
-    .limit(60);
+    // [CREW CHAT: LOAD MESSAGES] Fetches recent rows from public.zfly_messages
+    async function loadMessages() {
+      const client = getClient();
+      const listEl = document.getElementById("chatList");
+      if (!client || !listEl) return;
 
-  if (error) {
-    if (verifiedAdminPasscode) {
-      showError(error.message || "Could not load messages.");
-    }
-    return;
-  }
+      const { data, error } = await client
+        .from("zfly_messages")
+        .select("*")
+        .order("created_at", { ascending: true })
+        .limit(60);
 
-  if (!data || data.length === 0) {
-    listEl.innerHTML = '<p class="muted-note">No messages yet. Say hello to the crew!</p>';
-    return;
-  }
+      if (error) {
+        if (verifiedAdminPasscode) {
+          showError(error.message || "Could not load messages.");
+        }
+        return;
+      }
 
-  const isAdmin = Boolean(verifiedAdminPasscode);
-  listEl.innerHTML = data.map((msg) => {
-    const timeStr = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-    const roleLabel = escapeHtml(msg.author_role || "trainee");
-    const delBtn = isAdmin
-      ? `<button type="button" class="danger-btn" style="padding:2px 8px; font-size:11px;" onclick="deleteMessage('${escapeHtml(msg.id)}')">Delete</button>`
-      : "";
-    return `
-      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:8px 10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
-          <span style="font-weight:600; font-size:13px;">${escapeHtml(msg.author_name || "Pilot")} <span class="muted-note" style="font-weight:400;">(${roleLabel})</span></span>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span class="muted-note" style="font-size:11px;">${escapeHtml(timeStr)}</span>
-            ${delBtn}
+      if (!data || data.length === 0) {
+        listEl.innerHTML = '<p class="muted-note">No messages yet. Say hello to the crew!</p>';
+        return;
+      }
+
+      const isAdmin = Boolean(verifiedAdminPasscode);
+      listEl.innerHTML = data.map((msg) => {
+        const timeStr = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+        const roleLabel = escapeHtml(msg.author_role || "trainee");
+        const delBtn = isAdmin
+          ? `<button type="button" class="danger-btn" style="padding:2px 8px; font-size:11px;" onclick="deleteMessage('${escapeHtml(msg.id)}')">Delete</button>`
+          : "";
+        return `
+          <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+              <span style="font-weight:600; font-size:13px;">${escapeHtml(msg.author_name || "Pilot")} <span class="muted-note" style="font-weight:400;">(${roleLabel})</span></span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="muted-note" style="font-size:11px;">${escapeHtml(timeStr)}</span>
+                ${delBtn}
+              </div>
+            </div>
+            <div style="font-size:14px; line-height:1.35; word-break:break-word;">${escapeHtml(msg.body || "")}</div>
           </div>
-        </div>
-        <div style="font-size:14px; line-height:1.35; word-break:break-word;">${escapeHtml(msg.body || "")}</div>
-      </div>
-    `;
-  }).join("");
+        `;
+      }).join("");
 
-  listEl.scrollTop = listEl.scrollHeight;
-}
-
-async function sendMessage() {
-  const client = getClient();
-  const input = document.getElementById("chatInput");
-  if (!client || !input) return;
-
-  const body = input.value.trim();
-  if (!body) return;
-
-  const { data: userData } = await client.auth.getUser();
-  const user = userData?.user;
-  if (!user) return;
-
-     const profileOutName = (document.getElementById("outName")?.textContent || "").trim();
-  const validOutName = (profileOutName && profileOutName !== "-") ? profileOutName : "";
-  const authorName =
-    validOutName ||
-    (typeof currentProfile !== "undefined" && (
-      currentProfile?.pilot_name ||
-      currentProfile?.callsign ||
-      currentProfile?.full_name ||
-      currentProfile?.name
-    )) ||
-    (user.email ? user.email.split("@")[0] : "Pilot");
-
-
-  const authorRole = (typeof currentProfile !== "undefined" && currentProfile?.status)
-    ? currentProfile.status
-    : "trainee";
-
-  input.disabled = true;
-  const { error } = await client.from("zfly_messages").insert({
-    user_id: user.id,
-    author_name: authorName,
-    author_role: authorRole,
-    body
-  });
-  input.disabled = false;
-
-  if (error) {
-    if (verifiedAdminPasscode) {
-      showError(error.message || "Could not send message.");
+      listEl.scrollTop = listEl.scrollHeight;
     }
-    return;
-  }
 
-  input.value = "";
-  await loadMessages();
-}
+    // [CREW CHAT: SEND MESSAGE] Inserts new message into public.zfly_messages
+    async function sendMessage() {
+      const client = getClient();
+      const input = document.getElementById("chatInput");
+      if (!client || !input) return;
 
-async function deleteMessage(messageId) {
-  const client = getClient();
-  if (!client || !verifiedAdminPasscode) return;
+      const body = input.value.trim();
+      if (!body) return;
 
-  const { error } = await client.rpc("zfly_admin_delete_message", {
-    p_passcode: verifiedAdminPasscode,
-    p_message_id: messageId
-  });
+      const { data: userData } = await client.auth.getUser();
+      const user = userData?.user;
+      if (!user) return;
 
-  if (error) {
-    showError(error.message || "Could not delete message.");
-    return;
-  }
+      const profileOutName = (document.getElementById("outName")?.textContent || "").trim();
+      const validOutName = (profileOutName && profileOutName !== "-") ? profileOutName : "";
+      const authorName =
+        validOutName ||
+        (typeof currentProfile !== "undefined" && (
+          currentProfile?.pilot_name ||
+          currentProfile?.callsign ||
+          currentProfile?.full_name ||
+          currentProfile?.name
+        )) ||
+        (user.email ? user.email.split("@")[0] : "Pilot");
 
-  await loadMessages();
-}
-(function initZflyRosterAndDm() {
-  const db = (typeof client !== 'undefined' && client) || (typeof supabaseClient !== 'undefined' && supabaseClient) || window.client || window.supabaseClient || window.sb || window.supabase;
-  let activeDmTarget = null;
-  let pilotsCache = [];
+      const authorRole = (typeof currentProfile !== "undefined" && currentProfile?.status)
+        ? currentProfile.status
+        : "trainee";
 
-  const origSwitchHubTab = window.switchHubTab;
-  window.switchHubTab = function (tabName) {
-    if (typeof origSwitchHubTab === 'function') origSwitchHubTab(tabName);
-
-    const panels = document.querySelectorAll('[id^="tabPanel"]');
-    panels.forEach((p) => {
-      if (p.id === 'tabPanelPilots' || p.id === 'tabPanelMessages') {
-        p.classList.add('hidden');
-        p.style.display = 'none';
-      }
-    });
-
-    const buttons = document.querySelectorAll('#hubTabBar .tab-btn');
-    buttons.forEach((b) => b.classList.remove('active'));
-
-    if (tabName === 'pilots') {
-      panels.forEach((p) => {
-        if (p.id !== 'tabPanelPilots') {
-          p.classList.add('hidden');
-          p.style.display = 'none';
-        }
+      input.disabled = true;
+      const { error } = await client.from("zfly_messages").insert({
+        user_id: user.id,
+        author_name: authorName,
+        author_role: authorRole,
+        body
       });
-      const panel = document.getElementById('tabPanelPilots');
-      const btn = document.getElementById('hubTabPilots');
-      if (panel) { panel.classList.remove('hidden'); panel.style.display = 'block'; }
-      if (btn) btn.classList.add('active');
-      loadPilots();
-    } else if (tabName === 'messages') {
-      panels.forEach((p) => {
-        if (p.id !== 'tabPanelMessages') {
-          p.classList.add('hidden');
-          p.style.display = 'none';
+      input.disabled = false;
+
+      if (error) {
+        if (verifiedAdminPasscode) {
+          showError(error.message || "Could not send message.");
         }
-      });
-      const panel = document.getElementById('tabPanelMessages');
-      const btn = document.getElementById('hubTabMessages');
-      if (panel) { panel.classList.remove('hidden'); panel.style.display = 'block'; }
-      if (btn) btn.classList.add('active');
-      loadDmInbox();
-    }
-  };
-
-  function isOnline(lastSeen) {
-    if (!lastSeen) return false;
-    const age = Date.now() - new Date(lastSeen).getTime();
-    return age >= 0 && age <= 5 * 60 * 1000;
-  }
-
-  async function pingPresence() {
-    if (!db || !db.auth) return;
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) return;
-    await db.from('zfly_profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', user.id);
-  }
-
-  async function loadPilots() {
-    const box = document.getElementById('pilotRosterContainer');
-    if (!db || !box) return;
-    const { data, error } = await db
-      .from('zfly_profiles')
-      .select('id, display_name, wing_rating, member_code, last_seen_at')
-      .order('display_name', { ascending: true });
-
-    if (error) {
-      box.textContent = 'Error loading roster.';
-      return;
-    }
-
-    pilotsCache = data || [];
-    box.innerHTML = pilotsCache.map((p) => {
-      const status = isOnline(p.last_seen_at) ? 'Online' : 'Offline';
-      const safeName = (p.display_name || 'Pilot').replace(/'/g, "\\'");
-      return `<div style="padding:8px 0;border-bottom:1px solid #333;">
-        <button type="button" onclick="openDmWith('${p.id}','${safeName}')" style="background:none;border:none;color:inherit;font-weight:bold;cursor:pointer;padding:0;">
-          ${p.display_name || 'Pilot'}
-        </button>
-        <span> — ${p.wing_rating || 'Pilot'} · <strong>${status}</strong></span>
-      </div>`;
-    }).join('') || '<p>No pilots found.</p>';
-  }
-
-  window.openDmWith = function (pilotId, pilotName) {
-    activeDmTarget = { id: pilotId, name: pilotName };
-    window.switchHubTab('messages');
-    document.getElementById('dmThreadBar').classList.remove('hidden');
-    document.getElementById('dmThreadBar').style.display = 'block';
-    document.getElementById('dmActivePilotName').textContent = 'Chat with ' + pilotName;
-    document.getElementById('dmInboxContainer').style.display = 'none';
-    document.getElementById('dmThreadContainer').classList.remove('hidden');
-    document.getElementById('dmThreadContainer').style.display = 'block';
-    loadThread(pilotId);
-  };
-
-  window.backToDmInbox = function () {
-    activeDmTarget = null;
-    document.getElementById('dmThreadBar').style.display = 'none';
-    document.getElementById('dmThreadContainer').style.display = 'none';
-    document.getElementById('dmInboxContainer').style.display = 'block';
-    loadDmInbox();
-  };
-
-  async function loadDmInbox() {
-    const inbox = document.getElementById('dmInboxContainer');
-    if (!db || !inbox) return;
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) return;
-
-    const { data, error } = await db
-      .from('zfly_direct_messages')
-      .select('id, sender_id, recipient_id, sender_name, body, read_at, created_at')
-      .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      inbox.textContent = 'Error loading messages.';
-      return;
-    }
-
-    const unread = (data || []).filter((m) => m.recipient_id === user.id && !m.read_at).length;
-    const badge = document.getElementById('dmUnreadCount');
-    if (badge) badge.textContent = unread > 0 ? `(${unread})` : '';
-
-    if (!pilotsCache.length) {
-      const { data: profs } = await db.from('zfly_profiles').select('id, display_name');
-      pilotsCache = profs || [];
-    }
-    const nameMap = Object.fromEntries(pilotsCache.map((p) => [p.id, p.display_name || 'Pilot']));
-    const threads = new Map();
-
-    for (const m of data || []) {
-      const otherId = m.sender_id === user.id ? m.recipient_id : m.sender_id;
-      if (!threads.has(otherId)) {
-        const label = m.sender_id === user.id ? (nameMap[otherId] || 'Pilot') : (m.sender_name || nameMap[otherId] || 'Pilot');
-        const safeLabel = label.replace(/'/g, "\\'");
-        threads.set(otherId, { otherId, label, safeLabel, body: m.body });
+        return;
       }
+
+      input.value = "";
+      await loadMessages();
     }
 
-    const list = Array.from(threads.values());
-    inbox.innerHTML = list.length
-      ? list.map((t) => `<div style="padding:8px 0;border-bottom:1px solid #333;">
-          <button type="button" onclick="openDmWith('${t.otherId}','${t.safeLabel}')" style="background:none;border:none;color:inherit;cursor:pointer;padding:0;text-align:left;">
-            <strong>${t.label}</strong>: ${t.body}
-          </button>
-        </div>`).join('')
-      : '<p>No private messages yet. Tap a pilot name in Pilots to start one.</p>';
-  }
+    // [CREW CHAT: DELETE MESSAGE] Admin-only RPC delete
+    async function deleteMessage(messageId) {
+      const client = getClient();
+      if (!client || !verifiedAdminPasscode) return;
 
-  async function loadThread(otherId) {
-    const listEl = document.getElementById('dmMessageList');
-    if (!db || !listEl) return;
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) return;
+      const { error } = await client.rpc("zfly_admin_delete_message", {
+        p_passcode: verifiedAdminPasscode,
+        p_message_id: messageId
+      });
 
-    const { data, error } = await db
-      .from('zfly_direct_messages')
-      .select('id, sender_id, recipient_id, sender_name, body, created_at')
-      .or(`and(sender_id.eq.${user.id},recipient_id.eq.${otherId}),and(sender_id.eq.${otherId},recipient_id.eq.${user.id})`)
-      .order('created_at', { ascending: true });
+      if (error) {
+        showError(error.message || "Could not delete message.");
+        return;
+      }
 
-    if (error) {
-      listEl.textContent = 'Error loading thread.';
-      return;
+      await loadMessages();
+    }
+    // =====================================================================
+    // [PRESENCE HEARTBEAT, PILOT ROSTER & PRIVATE MESSAGES ENGINE]
+    // Tracks online status via zfly_profiles.last_seen_at and manages
+    // 1-on-1 messages in public.zfly_direct_messages.
+    // =====================================================================
+    let activeDmPartner = null; // Active DM recipient: { id, name }
+    let cachedPilots = [];    // Cached pilot profiles for name resolution
+
+    // Returns true if lastSeenAt is within the last 5 minutes
+    function isPilotOnline(lastSeenAt) {
+      if (!lastSeenAt) return false;
+      const elapsedMs = Date.now() - new Date(lastSeenAt).getTime();
+      return elapsedMs >= 0 && elapsedMs <= 5 * 60 * 1000;
     }
 
-    listEl.innerHTML = (data || []).map((m) => {
-      const author = m.sender_id === user.id ? 'You' : (m.sender_name || 'Pilot');
-      return `<p style="margin:6px 0;"><strong>${author}:</strong> ${m.body}</p>`;
-    }).join('');
+    // Updates signed-in pilot's last_seen_at timestamp in public.zfly_profiles
+    async function updatePresenceHeartbeat() {
+      const sb = getClient();
+      if (!sb || !sb.auth) return;
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
 
-    await db.from('zfly_direct_messages')
-      .update({ read_at: new Date().toISOString() })
-      .eq('sender_id', otherId)
-      .eq('recipient_id', user.id)
-      .is('read_at', null);
-  }
-
-  window.sendPrivateMessage = async function () {
-    const input = document.getElementById('dmInput');
-    if (!db || !activeDmTarget || !input) return;
-    const body = input.value.trim();
-    if (!body) return;
-
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) return;
-
-    const outNameEl = document.getElementById('outName');
-    const cachedMe = pilotsCache.find((p) => p.id === user.id);
-    const senderName = (outNameEl && outNameEl.textContent && outNameEl.textContent !== '--'
-      ? outNameEl.textContent
-      : (cachedMe && cachedMe.display_name) || user.email || 'Pilot').trim();
-
-    const { error } = await db.from('zfly_direct_messages').insert({
-      sender_id: user.id,
-      recipient_id: activeDmTarget.id,
-      sender_name: senderName,
-      body
-    });
-
-    if (!error) {
-      input.value = '';
-      loadThread(activeDmTarget.id);
+      await sb
+        .from("zfly_profiles")
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq("id", user.id);
     }
-  };
 
-  pingPresence();
-  setInterval(pingPresence, 60000);
-})();
+    // Loads pilot roster with online/offline status & clickable pilot names
+    async function loadPilotRoster() {
+      const sb = getClient();
+      const container = document.getElementById("pilotRosterContainer");
+      if (!sb || !container) return;
 
+      const { data, error } = await sb
+        .from("zfly_profiles")
+        .select("id, display_name, wing_rating, member_code, last_seen_at")
+        .order("display_name", { ascending: true });
+
+      if (error) {
+        container.innerHTML = `<p class="muted-note">Could not load pilot roster: ${escapeHtml(error.message)}</p>`;
+        return;
+      }
+
+      cachedPilots = data || [];
+      if (!cachedPilots.length) {
+        container.innerHTML = `<p class="muted-note">No pilots found in roster.</p>`;
+        return;
+      }
+
+      container.innerHTML = cachedPilots.map((pilot) => {
+        const online = isPilotOnline(pilot.last_seen_at);
+        const statusHtml = online
+          ? `<span class="status-online">● Online</span>`
+          : `<span class="status-offline">Offline</span>`;
+        const pilotName = pilot.display_name || "Pilot";
+        const safeName = escapeHtml(pilotName);
+        const safeWing = escapeHtml(pilot.wing_rating || "Trainee");
+        const jsSafeName = pilotName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+        return `
+          <div class="pilot-row">
+            <div>
+              <button type="button" class="pilot-link-btn" onclick="openDmThread('${escapeHtml(pilot.id)}', '${jsSafeName}')">${safeName}</button>
+              <div class="muted-note">${safeWing}</div>
+            </div>
+            <div>${statusHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Switches to Messages tab and opens a 1-on-1 thread with partnerId
+    async function openDmThread(partnerId, partnerName) {
+      activeDmPartner = { id: partnerId, name: partnerName || "Pilot" };
+      switchHubTab("messages");
+
+      document.getElementById("dmHeaderTitle").textContent = `DM · ${activeDmPartner.name}`;
+      document.getElementById("dmBackBtn").classList.remove("hidden");
+      document.getElementById("dmInboxContainer").classList.add("hidden");
+      document.getElementById("dmThreadContainer").classList.remove("hidden");
+
+      await loadDmThread(partnerId);
+    }
+
+    // Exits active 1-on-1 thread and returns to DM inbox list
+    async function closeDmThread() {
+      activeDmPartner = null;
+      document.getElementById("dmHeaderTitle").textContent = "Private Messages";
+      document.getElementById("dmBackBtn").classList.add("hidden");
+      document.getElementById("dmThreadContainer").classList.add("hidden");
+      document.getElementById("dmInboxContainer").classList.remove("hidden");
+
+      await loadDmInbox();
+    }
+
+    // Loads user's DM threads, updates unread badge (#dmUnreadCount), and renders inbox
+    async function loadDmInbox() {
+      const sb = getClient();
+      const inboxEl = document.getElementById("dmInboxContainer");
+      if (!sb || !inboxEl) return;
+
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await sb
+        .from("zfly_direct_messages")
+        .select("id, sender_id, recipient_id, sender_name, body, read_at, created_at")
+        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        inboxEl.innerHTML = `<p class="muted-note">Could not load private messages: ${escapeHtml(error.message)}</p>`;
+        return;
+      }
+
+      const rows = data || [];
+      const unreadCount = rows.filter((m) => m.recipient_id === user.id && !m.read_at).length;
+      const badgeEl = document.getElementById("dmUnreadCount");
+      if (badgeEl) {
+        badgeEl.textContent = unreadCount > 0 ? String(unreadCount) : "";
+        badgeEl.style.display = unreadCount > 0 ? "inline-block" : "none";
+      }
+
+      if (!cachedPilots.length) {
+        const { data: profs } = await sb.from("zfly_profiles").select("id, display_name");
+        cachedPilots = profs || [];
+      }
+      const nameById = Object.fromEntries(cachedPilots.map((p) => [p.id, p.display_name || "Pilot"]));
+
+      const conversations = new Map();
+      for (const msg of rows) {
+        const partnerId = msg.sender_id === user.id ? msg.recipient_id : msg.sender_id;
+        if (!conversations.has(partnerId)) {
+          const partnerName = msg.sender_id === user.id
+            ? (nameById[partnerId] || "Pilot")
+            : (msg.sender_name || nameById[partnerId] || "Pilot");
+          conversations.set(partnerId, {
+            partnerId,
+            partnerName,
+            lastBody: msg.body || ""
+          });
+        }
+      }
+
+      const list = Array.from(conversations.values());
+      if (!list.length) {
+        inboxEl.innerHTML = `<p class="muted-note">No private messages yet. Tap any pilot in the Pilots tab to start one.</p>`;
+        return;
+      }
+
+      inboxEl.innerHTML = list.map((conv) => {
+        const jsSafeName = conv.partnerName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `
+          <div class="dm-thread-row">
+            <button type="button" class="pilot-link-btn" onclick="openDmThread('${escapeHtml(conv.partnerId)}', '${jsSafeName}')">
+              ${escapeHtml(conv.partnerName)}
+              <div class="muted-note" style="font-weight:400;">${escapeHtml(conv.lastBody)}</div>
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Loads chronological messages for a 1-on-1 thread & marks unread incoming messages as read
+    async function loadDmThread(partnerId) {
+      const sb = getClient();
+      const listEl = document.getElementById("dmMessageList");
+      if (!sb || !listEl) return;
+
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await sb
+        .from("zfly_direct_messages")
+        .select("id, sender_id, recipient_id, sender_name, body, created_at")
+        .or(`and(sender_id.eq.${user.id},recipient_id.eq.${partnerId}),and(sender_id.eq.${partnerId},recipient_id.eq.${user.id})`)
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        listEl.innerHTML = `<p class="muted-note">Could not load conversation: ${escapeHtml(error.message)}</p>`;
+        return;
+      }
+
+      const msgs = data || [];
+      listEl.innerHTML = msgs.length
+        ? msgs.map((m) => {
+            const senderLabel = m.sender_id === user.id ? "You" : (m.sender_name || "Pilot");
+            return `<div class="dm-bubble"><strong>${escapeHtml(senderLabel)}:</strong> ${escapeHtml(m.body || "")}</div>`;
+          }).join("")
+        : `<p class="muted-note">No messages in this thread yet. Say hello below.</p>`;
+
+      listEl.scrollTop = listEl.scrollHeight;
+
+      await sb
+        .from("zfly_direct_messages")
+        .update({ read_at: new Date().toISOString() })
+        .eq("sender_id", partnerId)
+        .eq("recipient_id", user.id)
+        .is("read_at", null);
+    }
+
+    // Inserts a private message into public.zfly_direct_messages
+    async function sendPrivateMessage() {
+      const sb = getClient();
+      const inputEl = document.getElementById("dmInput");
+      if (!sb || !activeDmPartner || !inputEl) return;
+
+      const body = inputEl.value.trim();
+      if (!body) return;
+
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return showError("Sign in to send private messages.");
+
+      const outNameEl = document.getElementById("outName");
+      const me = cachedPilots.find((p) => p.id === user.id);
+      const senderName = (
+        (outNameEl && outNameEl.textContent && outNameEl.textContent.trim() !== "--"
+          ? outNameEl.textContent.trim()
+          : "") ||
+        (me && me.display_name) ||
+        user.email ||
+        "Pilot"
+      );
+
+      inputEl.disabled = true;
+      const { error } = await sb
+        .from("zfly_direct_messages")
+        .insert({
+          sender_id: user.id,
+          recipient_id: activeDmPartner.id,
+          sender_name: senderName,
+          body
+        });
+      inputEl.disabled = false;
+
+      if (error) {
+        showError(error.message || "Could not send private message.");
+        return;
+      }
+
+      inputEl.value = "";
+      await loadDmThread(activeDmPartner.id);
+    }
+
+    // Ping presence immediately and every 60 seconds
+    updatePresenceHeartbeat();
+    setInterval(updatePresenceHeartbeat, 60000);
   </script>
 </body>
 </html>
