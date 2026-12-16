@@ -454,6 +454,29 @@
       line-height: 1.35;
       word-break: break-word;
     }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(9, 15, 28, 0.52), rgba(9, 15, 28, 0.72)),
+    url("./paragliding-bg.gif");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+body:has(#hubShell:not(.hidden))::before {
+  display: none;
+}
+
+#authCard.card {
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(4px);
+}
+
   </style>
 </head>
 <body>
