@@ -1200,6 +1200,8 @@ function renderDirectionsLink(address) {
       const latRaw = (document.getElementById("siteLatInput")?.value || "").trim();
       const lonRaw = (document.getElementById("siteLonInput")?.value || "").trim();
       const notes = (document.getElementById("siteNotesInput")?.value || "").trim();
+      const address =
+        (document.getElementById("siteAddress")?.value || "").trim();
 
       const latitude = Number(latRaw);
       const longitude = Number(lonRaw);
@@ -1214,7 +1216,10 @@ function renderDirectionsLink(address) {
         p_latitude: latitude,
         p_longitude: longitude,
         p_ideal_direction: ideal_direction,
-        p_notes: notes
+                  p_notes: notes,
+          p_address: address
+
+
       });
 
       if (error) {
@@ -1222,6 +1227,8 @@ function renderDirectionsLink(address) {
       }
 
       document.getElementById("siteNameInput").value = "";
+      document.getElementById("siteAddress").value = "";
+
       document.getElementById("siteDirInput").value = "";
       document.getElementById("siteLatInput").value = "";
       document.getElementById("siteLonInput").value = "";
