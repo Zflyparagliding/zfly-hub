@@ -476,6 +476,14 @@ body:has(#hubShell:not(.hidden))::before {
   background: rgba(15, 23, 42, 0.86);
   backdrop-filter: blur(4px);
 }
+.site-directions-link {
+  display: inline-block;
+  margin-top: 6px;
+  color: #38bdf8;
+  font-weight: 600;
+  text-decoration: underline;
+  word-break: break-word;
+}
 
   </style>
 </head>
@@ -654,6 +662,11 @@ body:has(#hubShell:not(.hidden))::before {
               <label for="siteNotesInput">Site Notes (Optional)</label>
               <input id="siteNotesInput" type="text" placeholder="Launch notes, landing zone, hazards" />
             </div>
+          <div class="full">
+            <label for="siteAddress">Site Address (for Directions)</label>
+            <input id="siteAddress" type="text" placeholder="e.g., 123 Ridge Rd, Launch Lot" />
+          </div>
+
             <div class="full">
               <button type="button" class="primary" onclick="addLaunchSite()">Add Launch Site</button>
             </div>
@@ -1038,6 +1051,32 @@ body:has(#hubShell:not(.hidden))::before {
     // =====================================================================
     // [LAUNCH SITES, WIND WEATHER, PROFILE & ADMIN ROSTER]
     // =====================================================================
+function escapeHtmlSimple(str) {
+  return String(str || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function getDirectionsUrl(address) {
+  const clean = String(address || "").trim();
+  if (!clean) return "";
+  const encoded = encodeURIComponent(clean);
+  const isApple = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  return isApple
+    ? `https://maps.apple.com/?daddr=${encoded}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${encoded}`;
+}
+
+function renderDirectionsLink(address) {
+  const clean = String(address || "").trim();
+  const url = getDirectionsUrl(clean);
+  if (!url) return "";
+  return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="site-directions-link">📍 Directions: ${escapeHtmlSimple(clean)}</a>`;
+}
+
     async function fetchSiteWind(site) {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(site.latitude)}&longitude=${encodeURIComponent(site.longitude)}&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code&wind_speed_unit=mph&timezone=auto`;
       const res = await fetch(url);
@@ -1079,6 +1118,8 @@ body:has(#hubShell:not(.hidden))::before {
               <strong>${escapeHtml(site.name)}</strong>
               <span class="pill">${escapeHtml(w.condition)}</span>
             </div>
+          ${site.address ? renderDirectionsLink(site.address) : ""}
+
             <p class="muted-note">
               ${site.ideal_direction ? `Best Dir: <strong>${escapeHtml(site.ideal_direction)}</strong> · ` : ""}
               Coords: ${Number(site.latitude).toFixed(4)}, ${Number(site.longitude).toFixed(4)}
