@@ -2039,27 +2039,32 @@ async function loadDmThread(partnerId) {
   }
 
   const msgs = data || [];
-  listEl.innerHTML = msgs.length
-    ? msgs.map(m => {
-        const isMe = m.sender_id === user.id;
-        const justify = isMe ? "flex-end" : "flex-start";
-        const bg = isMe ? "#0284c7" : "#1e293b";
-        const border = isMe ? "#0ea5e9" : "#334155";
-        const btnColor = isMe ? "#e0f2fe" : "#94a3b8";
-        const timeColor = isMe ? "#bae6fd" : "#94a3b8";
-        return (
-          '<div style="display:flex;justify-content:' + justify + ';margin-bottom:8px;">' +
-            '<div style="max-width:82%;padding:8px 12px;border-radius:14px;background:' + bg + ';color:#f8fafc;border:1px solid ' + border + ';">' +
-              '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
-                '<div style="font-size:14px;line-height:1.35;word-break:break-word;">' + escapeHtml(m.body || "") + '</div>' +
-                '<button type="button" title="Delete message" style="background:none;border:none;color:' + btnColor + ';font-size:14px;line-height:1;cursor:pointer;padding:0;opacity:0.75;" onclick="deleteDirectMessage(\'' + escapeHtml(m.id) + '\')">&times;</button>' +
-              '</div>' +
-              '<div style="font-size:10px;color:' + timeColor + ';text-align:right;margin-top:3px;">' + escapeHtml(formatDmTime(m.created_at)) + '</div>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join("")
-    : '<p class="muted-note">No messages in this thread yet. Say hello below.</p>';
+  if (!msgs.length) {
+    if (typeof closeDmThread === "function") {
+      await closeDmThread();
+    }
+    return;
+  }
+
+  listEl.innerHTML = msgs.map(m => {
+    const isMe = m.sender_id === user.id;
+    const justify = isMe ? "flex-end" : "flex-start";
+    const bg = isMe ? "#0284c7" : "#1e293b";
+    const border = isMe ? "#0ea5e9" : "#334155";
+    const btnColor = isMe ? "#e0f2fe" : "#94a3b8";
+    const timeColor = isMe ? "#bae6fd" : "#94a3b8";
+    return (
+      '<div style="display:flex;justify-content:' + justify + ';margin-bottom:8px;">' +
+        '<div style="max-width:82%;padding:8px 12px;border-radius:14px;background:' + bg + ';color:#f8fafc;border:1px solid ' + border + ';">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
+            '<div style="font-size:14px;line-height:1.35;word-break:break-word;">' + escapeHtml(m.body || "") + '</div>' +
+            '<button type="button" title="Delete message" style="background:none;border:none;color:' + btnColor + ';font-size:14px;line-height:1;cursor:pointer;padding:0;opacity:0.75;" onclick="deleteDirectMessage(\'' + escapeHtml(m.id) + '\')">&times;</button>' +
+          '</div>' +
+          '<div style="font-size:10px;color:' + timeColor + ';text-align:right;margin-top:3px;">' + escapeHtml(formatDmTime(m.created_at)) + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join("");
 
   listEl.scrollTop = listEl.scrollHeight;
 
@@ -2083,6 +2088,7 @@ async function loadDmThread(partnerId) {
     badgeEl.style.display = hasUnread ? "inline-block" : "none";
   }
 }
+
 
 async function sendPrivateMessage() {
   const sb = getClient();
