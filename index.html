@@ -1880,7 +1880,6 @@ function getInitials(name) {
   return (name || "P").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
 }
 
-// Loads user's DM threads, updates unread badge (#dmUnreadCount), and renders inbox
 async function loadDmInbox() {
   const sb = getClient();
   const inboxEl = document.getElementById("dmInboxContainer");
@@ -1944,15 +1943,214 @@ async function loadDmInbox() {
     .map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.display_name || "Pilot")}</option>`)
     .join("");
 
-  const toolbarHtml = `
-    <div style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">
-      <input id="dmSearchInput" type="text" placeholder="Search pilots..." style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc; font-size:13px;" oninput="filterDmInbox(this.value)" />
-      <select id="dmNewSelect" style="max-width:140px; padding:8px; border-radius:8px; border:1px solid #334155; background:#0
+  const toolbarHtml =
+    '<div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">' +
+      '<input id="dmSearchInput" type="text" placeholder="Search pilots..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:13px;" oninput="filterDmInbox(this.value)" />' +
+      '<select id="dmNewSelect" style="max-width:140px;padding:8px;border-radius:8px;border:1px solid #334155;background:#0ea5e9;color:#fff;font-weight:600;font-size:13px;" onchange="startNewDmFromSelect(this)">' +
+        '<option value="">+ New DM</option>' +
+        pilotOptions +
+      '</select>' +
+    '</div>';
 
+  const list = Array.from(threads.values());
+  if (!list.length) {
+    inboxEl.innerHTML = toolbarHtml + '<p class="muted-note">No conversations yet. Pick a pilot from <strong>+ New DM</strong> above.</p>';
+    return;
+  }
 
-    // Ping presence immediately and every 60 seconds
-    updatePresenceHeartbeat();
-    setInterval(updatePresenceHeartbeat, 60000);
+  inboxEl.innerHTML = toolbarHtml + list.map(t => {
+    const jsSafeName = t.partnerName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    const bg = t.unreadCount ? "rgba(14,165,233,0.12)" : "#1e293b";
+    const border = t.unreadCount ? "#0ea5e9" : "#334155";
+    const unreadBadge = t.unreadCount
+      ? '<span style="background:#0ea5e9;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;flex-shrink:0;">Unread</span>'
+      : "";
+    return (
+      '<div class="dm-thread-row" data-name="' + escapeHtml(t.partnerName.toLowerCase()) + '" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border-radius:12px;background:' + bg + ';border:1px solid ' + border + ';cursor:pointer;" onclick="openDmThread(\'' + escapeHtml(t.partnerId) + '\',\'' + jsSafeName + '\')">' +
+        '<div style="width:38px;height:38px;border-radius:50%;background:#0ea5e9;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + escapeHtml(getInitials(t.partnerName)) + '</div>' +
+        '<div style="flex:1;min-width:0;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+            '<strong style="color:#f8fafc;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(t.partnerName) + '</strong>' +
+            '<span style="font-size:11px;color:#94a3b8;flex-shrink:0;">' + escapeHtml(formatDmTime(t.lastTime)) + '</span>' +
+          '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px;">' +
+            '<span style="font-size:12px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (t.fromMe ? "You: " : "") + escapeHtml(t.lastMsg) + '</span>' +
+            unreadBadge +
+          '</div>' +
+        '</div>' +
+        '<button type="button" title="Delete thread" style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;padding:4px;" onclick="event.stopPropagation();deleteDmThread(\'' + escapeHtml(t.partnerId) + '\',\'' + jsSafeName + '\')">&times;</button>' +
+      '</div>'
+    );
+  }).join("");
+}
+
+function filterDmInbox(query) {
+  const q = (query || "").toLowerCase().trim();
+  document.querySelectorAll(".dm-thread-row").forEach(row => {
+    const name = row.getAttribute("data-name") || "";
+    row.style.display = !q || name.includes(q) ? "flex" : "none";
+  });
+}
+
+function startNewDmFromSelect(sel) {
+  const id = sel.value;
+  if (!id) return;
+  const name = sel.options[sel.selectedIndex].text;
+  sel.value = "";
+  openDmThread(id, name);
+}
+
+async function deleteDmThread(partnerId, partnerName) {
+  if (!partnerId) return;
+  if (!confirm("Permanently delete entire conversation with " + (partnerName || "this pilot") + "?")) return;
+  const sb = getClient();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!sb || !user) return;
+
+  const { error } = await sb
+    .from("zfly_direct_messages")
+    .delete()
+    .or(`and(sender_id.eq.${user.id},recipient_id.eq.${partnerId}),and(sender_id.eq.${partnerId},recipient_id.eq.${user.id})`);
+
+  if (error) {
+    showError("Could not delete thread: " + error.message);
+    return;
+  }
+  await loadDmInbox();
+}
+
+async function loadDmThread(partnerId) {
+  const sb = getClient();
+  const listEl = document.getElementById("dmMessageList");
+  if (!sb || !listEl || !partnerId) return;
+
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return;
+
+  const { data, error } = await sb
+    .from("zfly_direct_messages")
+    .select("id, sender_id, recipient_id, sender_name, body, created_at")
+    .or(`and(sender_id.eq.${user.id},recipient_id.eq.${partnerId}),and(sender_id.eq.${partnerId},recipient_id.eq.${user.id})`)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    listEl.innerHTML = `<p class="muted-note">Could not load conversation: ${escapeHtml(error.message)}</p>`;
+    return;
+  }
+
+  const msgs = data || [];
+  listEl.innerHTML = msgs.length
+    ? msgs.map(m => {
+        const isMe = m.sender_id === user.id;
+        const justify = isMe ? "flex-end" : "flex-start";
+        const bg = isMe ? "#0284c7" : "#1e293b";
+        const border = isMe ? "#0ea5e9" : "#334155";
+        const btnColor = isMe ? "#e0f2fe" : "#94a3b8";
+        const timeColor = isMe ? "#bae6fd" : "#94a3b8";
+        return (
+          '<div style="display:flex;justify-content:' + justify + ';margin-bottom:8px;">' +
+            '<div style="max-width:82%;padding:8px 12px;border-radius:14px;background:' + bg + ';color:#f8fafc;border:1px solid ' + border + ';">' +
+              '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
+                '<div style="font-size:14px;line-height:1.35;word-break:break-word;">' + escapeHtml(m.body || "") + '</div>' +
+                '<button type="button" title="Delete message" style="background:none;border:none;color:' + btnColor + ';font-size:14px;line-height:1;cursor:pointer;padding:0;opacity:0.75;" onclick="deleteDirectMessage(\'' + escapeHtml(m.id) + '\')">&times;</button>' +
+              '</div>' +
+              '<div style="font-size:10px;color:' + timeColor + ';text-align:right;margin-top:3px;">' + escapeHtml(formatDmTime(m.created_at)) + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("")
+    : '<p class="muted-note">No messages in this thread yet. Say hello below.</p>';
+
+  listEl.scrollTop = listEl.scrollHeight;
+
+  await sb
+    .from("zfly_direct_messages")
+    .update({ read_at: new Date().toISOString() })
+    .eq("sender_id", partnerId)
+    .eq("recipient_id", user.id)
+    .is("read_at", null);
+
+  const { count: remainingUnread } = await sb
+    .from("zfly_direct_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("recipient_id", user.id)
+    .is("read_at", null);
+
+  const badgeEl = document.getElementById("dmUnreadCount");
+  if (badgeEl) {
+    const hasUnread = (remainingUnread || 0) > 0;
+    badgeEl.textContent = hasUnread ? "Unread" : "";
+    badgeEl.style.display = hasUnread ? "inline-block" : "none";
+  }
+}
+
+async function sendPrivateMessage() {
+  const sb = getClient();
+  const inputEl = document.getElementById("dmInput");
+  if (!sb || !activeDmPartner || !inputEl) return;
+
+  const body = inputEl.value.trim();
+  if (!body) return;
+
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return showError("Sign in to send private messages.");
+
+  const outNameEl = document.getElementById("outName");
+  const me = cachedPilots.find(p => p.id === user.id);
+  const senderName = (
+    (outNameEl && outNameEl.textContent && outNameEl.textContent.trim() !== "--" ? outNameEl.textContent.trim() : "") ||
+    (me && me.display_name) ||
+    user.email ||
+    "Pilot"
+  );
+
+  inputEl.disabled = true;
+  const { error } = await sb
+    .from("zfly_direct_messages")
+    .insert({
+      sender_id: user.id,
+      recipient_id: activeDmPartner.id,
+      sender_name: senderName,
+      body
+    });
+  inputEl.disabled = false;
+
+  if (error) {
+    showError(error.message || "Could not send private message.");
+    return;
+  }
+
+  inputEl.value = "";
+  await loadDmThread(activeDmPartner.id);
+}
+
+async function deleteDirectMessage(messageId) {
+  if (!messageId) return;
+  if (!confirm("Permanently delete this message?")) return;
+
+  const sb = getClient();
+  if (!sb) return;
+
+  const { error } = await sb
+    .from("zfly_direct_messages")
+    .delete()
+    .eq("id", messageId);
+
+  if (error) {
+    showError("Could not delete message: " + error.message);
+    return;
+  }
+
+  if (activeDmPartner?.id) {
+    await loadDmThread(activeDmPartner.id);
+  }
+  await loadDmInbox();
+}
+
+// Ping presence immediately and every 60 seconds
+updatePresenceHeartbeat();
+setInterval(updatePresenceHeartbeat, 60000);
+
   </script>
 </body>
 </html>
