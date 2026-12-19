@@ -2040,11 +2040,10 @@ async function loadDmThread(partnerId) {
 
   const msgs = data || [];
   if (!msgs.length) {
-    if (typeof closeDmThread === "function") {
-      await closeDmThread();
-    }
-    return;
-  }
+  listEl.innerHTML = `<p class="muted-note">No messages yet. Say hello!</p>`;
+  return;
+}
+
 
   listEl.innerHTML = msgs.map(m => {
     const isMe = m.sender_id === user.id;
