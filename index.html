@@ -1865,197 +1865,90 @@ function renderDirectionsLink(address) {
       await loadDmInbox();
     }
 
-    // Loads user's DM threads, updates unread badge (#dmUnreadCount), and renders inbox
-    async function loadDmInbox() {
-      const sb = getClient();
-      const inboxEl = document.getElementById("dmInboxContainer");
-      if (!sb || !inboxEl) return;
-
-      const { data: { user } } = await sb.auth.getUser();
-      if (!user) return;
-
-      const { data, error } = await sb
-        .from("zfly_direct_messages")
-        .select("id, sender_id, recipient_id, sender_name, body, read_at, created_at")
-        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
-        .order("created_at", { ascending: false });
-
-      if (error) {
-        inboxEl.innerHTML = `<p class="muted-note">Could not load private messages: ${escapeHtml(error.message)}</p>`;
-        return;
-      }
-
-      const rows = data || [];
-      const unreadCount = rows.filter((m) => m.recipient_id === user.id && !m.read_at).length;
-      const badgeEl = document.getElementById("dmUnreadCount");
-      if (badgeEl) {
-        badgeEl.textContent = unreadCount > 0 ? "Unread" : "";
- 
-        badgeEl.style.display = unreadCount > 0 ? "inline-block" : "none";
-      }
-
-      if (!cachedPilots.length) {
-        const { data: profs } = await sb.from("zfly_profiles").select("id, display_name");
-        cachedPilots = profs || [];
-      }
-      const nameById = Object.fromEntries(cachedPilots.map((p) => [p.id, p.display_name || "Pilot"]));
-
-      const conversations = new Map();
-      for (const msg of rows) {
-        const partnerId = msg.sender_id === user.id ? msg.recipient_id : msg.sender_id;
-        if (partnerId === user.id) continue;
-        if (!conversations.has(partnerId)) {
-          const partnerName = msg.sender_id === user.id
-            ? (nameById[partnerId] || "Pilot")
-            : (msg.sender_name || nameById[partnerId] || "Pilot");
-          conversations.set(partnerId, {
-            partnerId,
-            partnerName,
-            lastBody: msg.body || ""
-          });
-        }
-      }
-
-      const list = Array.from(conversations.values());
-      if (!list.length) {
-        inboxEl.innerHTML = `<p class="muted-note">No private messages yet. Tap any pilot in the Pilots tab to start one.</p>`;
-        return;
-      }
-
-      inboxEl.innerHTML = list.map((conv) => {
-        const jsSafeName = conv.partnerName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-        return `
-          <div class="dm-thread-row">
-            <button type="button" class="pilot-link-btn" onclick="openDmThread('${escapeHtml(conv.partnerId)}', '${jsSafeName}')">
-              ${escapeHtml(conv.partnerName)}
-              <div class="muted-note" style="font-weight:400;">${escapeHtml(conv.lastBody)}</div>
-            </button>
-          </div>
-        `;
-      }).join("");
-    }
-
-    // Loads chronological messages for a 1-on-1 thread & marks unread incoming messages as read
-    async function loadDmThread(partnerId) {
-      const sb = getClient();
-      const listEl = document.getElementById("dmMessageList");
-      if (!sb || !listEl) return;
-
-      const { data: { user } } = await sb.auth.getUser();
-      if (!user) return;
-
-      const { data, error } = await sb
-        .from("zfly_direct_messages")
-        .select("id, sender_id, recipient_id, sender_name, body, created_at")
-        .or(`and(sender_id.eq.${user.id},recipient_id.eq.${partnerId}),and(sender_id.eq.${partnerId},recipient_id.eq.${user.id})`)
-        .order("created_at", { ascending: true });
-
-      if (error) {
-        listEl.innerHTML = `<p class="muted-note">Could not load conversation: ${escapeHtml(error.message)}</p>`;
-        return;
-      }
-
-      const msgs = data || [];
-      listEl.innerHTML = msgs.length
-  ? msgs.map((m) => {
-      const senderLabel = m.sender_id === user.id ? "You" : (m.sender_name || "Pilot");
-      return `
-        <div class="dm-bubble" style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-          <div><strong>${escapeHtml(senderLabel)}:</strong> ${escapeHtml(m.body || "")}</div>
-          <button type="button" class="muted-note" style="background:none; border:none; color:#f87171; cursor:pointer; font-size:12px; padding:0;" onclick="deleteDirectMessage('${escapeHtml(m.id)}')">Delete</button>
-        </div>
-      `;
-    }).join("")
-  : `<p class="muted-note">No messages in this thread yet. Say hello below.</p>`;
-
-
-      listEl.scrollTop = listEl.scrollHeight;
-
-      await sb
-        .from("zfly_direct_messages")
-        .update({ read_at: new Date().toISOString() })
-        .eq("sender_id", partnerId)
-        .eq("recipient_id", user.id)
-        .is("read_at", null);
-const { count: remainingUnread } = await sb
-  .from("zfly_direct_messages")
-  .select("id", { count: "exact", head: true })
-  .eq("recipient_id", user.id)
-  .is("read_at", null);
-
-const badgeEl = document.getElementById("dmUnreadCount");
-if (badgeEl) {
-  const hasUnread = (remainingUnread || 0) > 0;
-  badgeEl.textContent = hasUnread ? "Unread" : "";
-  badgeEl.style.display = hasUnread ? "inline-block" : "none";
+ // --- UPGRADED PRO DM SYSTEM ---
+function formatDmTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  return sameDay
+    ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-    }
+function getInitials(name) {
+  return (name || "P").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+}
 
-    // Inserts a private message into public.zfly_direct_messages
-    async function sendPrivateMessage() {
-      const sb = getClient();
-      const inputEl = document.getElementById("dmInput");
-      if (!sb || !activeDmPartner || !inputEl) return;
-
-      const body = inputEl.value.trim();
-      if (!body) return;
-
-      const { data: { user } } = await sb.auth.getUser();
-      if (!user) return showError("Sign in to send private messages.");
-
-      const outNameEl = document.getElementById("outName");
-      const me = cachedPilots.find((p) => p.id === user.id);
-      const senderName = (
-        (outNameEl && outNameEl.textContent && outNameEl.textContent.trim() !== "--"
-          ? outNameEl.textContent.trim()
-          : "") ||
-        (me && me.display_name) ||
-        user.email ||
-        "Pilot"
-      );
-
-      inputEl.disabled = true;
-      const { error } = await sb
-        .from("zfly_direct_messages")
-        .insert({
-          sender_id: user.id,
-          recipient_id: activeDmPartner.id,
-          sender_name: senderName,
-          body
-        });
-      inputEl.disabled = false;
-
-      if (error) {
-        showError(error.message || "Could not send private message.");
-        return;
-      }
-
-      inputEl.value = "";
-      await loadDmThread(activeDmPartner.id);
-    }
-async function deleteDirectMessage(messageId) {
-  if (!messageId) return;
-  if (!confirm("Permanently delete this message?")) return;
-
+// Loads user's DM threads, updates unread badge (#dmUnreadCount), and renders inbox
+async function loadDmInbox() {
   const sb = getClient();
-  if (!sb) return;
+  const inboxEl = document.getElementById("dmInboxContainer");
+  if (!sb || !inboxEl) return;
 
-  const { error } = await sb
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return;
+
+  const { data, error } = await sb
     .from("zfly_direct_messages")
-    .delete()
-    .eq("id", messageId);
+    .select("id, sender_id, recipient_id, sender_name, body, read_at, created_at")
+    .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+    .order("created_at", { ascending: false });
 
   if (error) {
-    showError("Could not delete message: " + error.message);
+    inboxEl.innerHTML = `<p class="muted-note">Could not load private messages: ${escapeHtml(error.message)}</p>`;
     return;
   }
 
-  if (activeDmPartner?.id) {
-    await loadDmThread(activeDmPartner.id);
+  if (!cachedPilots.length) {
+    const { data: profs } = await sb.from("zfly_profiles").select("id, display_name");
+    cachedPilots = profs || [];
   }
-  await loadDmInbox();
-}
+  const nameById = Object.fromEntries(cachedPilots.map(p => [p.id, p.display_name || "Pilot"]));
+
+  const msgs = data || [];
+  const threads = new Map();
+  let totalUnread = 0;
+
+  for (const m of msgs) {
+    const partnerId = m.sender_id === user.id ? m.recipient_id : m.sender_id;
+    if (partnerId === user.id) continue;
+    const isUnread = m.recipient_id === user.id && !m.read_at;
+    if (isUnread) totalUnread++;
+
+    if (!threads.has(partnerId)) {
+      const partnerName = m.sender_id === user.id
+        ? (nameById[partnerId] || "Pilot")
+        : (m.sender_name || nameById[partnerId] || "Pilot");
+      threads.set(partnerId, {
+        partnerId,
+        partnerName,
+        lastMsg: m.body || "",
+        lastTime: m.created_at,
+        fromMe: m.sender_id === user.id,
+        unreadCount: isUnread ? 1 : 0
+      });
+    } else if (isUnread) {
+      threads.get(partnerId).unreadCount++;
+    }
+  }
+
+  const badgeEl = document.getElementById("dmUnreadCount");
+  if (badgeEl) {
+    badgeEl.textContent = totalUnread > 0 ? "Unread" : "";
+    badgeEl.style.display = totalUnread > 0 ? "inline-block" : "none";
+  }
+
+  const pilotOptions = cachedPilots
+    .filter(p => p.id !== user.id)
+    .map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.display_name || "Pilot")}</option>`)
+    .join("");
+
+  const toolbarHtml = `
+    <div style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">
+      <input id="dmSearchInput" type="text" placeholder="Search pilots..." style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc; font-size:13px;" oninput="filterDmInbox(this.value)" />
+      <select id="dmNewSelect" style="max-width:140px; padding:8px; border-radius:8px; border:1px solid #334155; background:#0
+
 
     // Ping presence immediately and every 60 seconds
     updatePresenceHeartbeat();
