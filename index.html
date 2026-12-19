@@ -1889,7 +1889,8 @@ function renderDirectionsLink(address) {
       const unreadCount = rows.filter((m) => m.recipient_id === user.id && !m.read_at).length;
       const badgeEl = document.getElementById("dmUnreadCount");
       if (badgeEl) {
-        badgeEl.textContent = unreadCount > 0 ? String(unreadCount) : "";
+        badgeEl.textContent = unreadCount > 0 ? "Unread" : "";
+ 
         badgeEl.style.display = unreadCount > 0 ? "inline-block" : "none";
       }
 
@@ -1956,11 +1957,17 @@ function renderDirectionsLink(address) {
 
       const msgs = data || [];
       listEl.innerHTML = msgs.length
-        ? msgs.map((m) => {
-            const senderLabel = m.sender_id === user.id ? "You" : (m.sender_name || "Pilot");
-            return `<div class="dm-bubble"><strong>${escapeHtml(senderLabel)}:</strong> ${escapeHtml(m.body || "")}</div>`;
-          }).join("")
-        : `<p class="muted-note">No messages in this thread yet. Say hello below.</p>`;
+  ? msgs.map((m) => {
+      const senderLabel = m.sender_id === user.id ? "You" : (m.sender_name || "Pilot");
+      return `
+        <div class="dm-bubble" style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div><strong>${escapeHtml(senderLabel)}:</strong> ${escapeHtml(m.body || "")}</div>
+          <button type="button" class="muted-note" style="background:none; border:none; color:#f87171; cursor:pointer; font-size:12px; padding:0;" onclick="deleteDirectMessage('${escapeHtml(m.id)}')">Delete</button>
+        </div>
+      `;
+    }).join("")
+  : `<p class="muted-note">No messages in this thread yet. Say hello below.</p>`;
+
 
       listEl.scrollTop = listEl.scrollHeight;
 
@@ -1970,6 +1977,19 @@ function renderDirectionsLink(address) {
         .eq("sender_id", partnerId)
         .eq("recipient_id", user.id)
         .is("read_at", null);
+const { count: remainingUnread } = await sb
+  .from("zfly_direct_messages")
+  .select("id", { count: "exact", head: true })
+  .eq("recipient_id", user.id)
+  .is("read_at", null);
+
+const badgeEl = document.getElementById("dmUnreadCount");
+if (badgeEl) {
+  const hasUnread = (remainingUnread || 0) > 0;
+  badgeEl.textContent = hasUnread ? "Unread" : "";
+  badgeEl.style.display = hasUnread ? "inline-block" : "none";
+}
+
     }
 
     // Inserts a private message into public.zfly_direct_messages
@@ -2014,6 +2034,28 @@ function renderDirectionsLink(address) {
       inputEl.value = "";
       await loadDmThread(activeDmPartner.id);
     }
+async function deleteDirectMessage(messageId) {
+  if (!messageId) return;
+  if (!confirm("Permanently delete this message?")) return;
+
+  const sb = getClient();
+  if (!sb) return;
+
+  const { error } = await sb
+    .from("zfly_direct_messages")
+    .delete()
+    .eq("id", messageId);
+
+  if (error) {
+    showError("Could not delete message: " + error.message);
+    return;
+  }
+
+  if (activeDmPartner?.id) {
+    await loadDmThread(activeDmPartner.id);
+  }
+  await loadDmInbox();
+}
 
     // Ping presence immediately and every 60 seconds
     updatePresenceHeartbeat();
