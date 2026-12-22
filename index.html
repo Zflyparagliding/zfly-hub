@@ -522,6 +522,13 @@ body:has(#hubShell:not(.hidden))::before {
           <input id="loginPassword" type="password" placeholder="Min 6 characters" minlength="6" required />
         </div>
         <button id="signInBtn" type="submit" class="primary">Sign In</button>
+<button type="button" class="secondary" onclick="sendPasswordReset()">Forgot password?</button>
+
+<div id="resetPasswordBox" class="hidden" style="margin-top:12px;">
+  <input id="newPasswordInput" type="password" placeholder="Enter new password" />
+  <button type="button" class="primary" onclick="updatePasswordNow()">Save New Password</button>
+</div>
+
       </form>
 
       <!-- Join with Invite Code Form -->
