@@ -484,6 +484,32 @@ body:has(#hubShell:not(.hidden))::before {
   text-decoration: underline;
   word-break: break-word;
 }
+#tabPanelVideo,
+#tabPanelVideo .card,
+#tabPanelVideo .row,
+#tabPanelVideo .btn-group {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#tabPanelVideo .row,
+#tabPanelVideo .btn-group,
+#tabPanelVideo form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#tabPanelVideo input,
+#tabPanelVideo select,
+#tabPanelVideo textarea {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#tabPanelVideo button {
+  max-width: 100%;
+  flex-shrink: 0;
+}
 
   </style>
 </head>
