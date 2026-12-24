@@ -2584,8 +2584,15 @@ async function renderVideoTab() {
   renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
   renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
 
+  const tutHeading = Array.from(document.querySelectorAll("h1,h2,h3,h4,div,p,strong,span,button"))
+    .find((el) => el.children.length === 0 && (el.textContent || "").trim() === "Tutorial Videos");
   const tutList = document.getElementById("tutorialVideoList");
-  const tutCard = tutList?.closest(".card, section, article") || tutList?.parentElement;
+  const tutCard =
+    tutList?.closest(".card, section, article") ||
+    tutHeading?.closest(".card, section, article") ||
+    tutList?.parentElement ||
+    tutHeading?.parentElement;
+
   let adminForm = document.getElementById("tutorialVideoAdminForm");
 
   if (isAdmin && tutCard && !adminForm) {
