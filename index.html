@@ -2573,32 +2573,37 @@ async function renderVideoTab() {
   let adminForm = document.getElementById("tutorialVideoAdminForm");
 
   if (!adminForm && isAdmin) {
-    const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, p, strong"));
-    const tutHeading = headings.find((el) => (el.textContent || "").trim() === "Tutorial Videos");
-    const card = tutHeading?.closest(".card") || tutHeading?.parentElement;
-    if (card) {
+    const tutEl = Array.from(document.querySelectorAll("*")).find(
+      (el) => el.children.length === 0 && (el.textContent || "").trim() === "Tutorial Videos"
+    );
+    const host = tutEl?.parentElement;
+    if (host) {
       adminForm = document.createElement("div");
       adminForm.id = "tutorialVideoAdminForm";
-      adminForm.style.margin = "10px 0";
+      adminForm.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;";
       adminForm.innerHTML = `
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="tutorialTitleInput" type="text" placeholder="Tutorial title" style="flex:1;min-width:140px;">
-          <input id="tutorialUrlInput" type="url" placeholder="https://youtu..." style="flex:2;min-width:180px;">
-          <button type="button" onclick="addCrewVideo('tutorial')">Add Tutorial</button>
-        </div>
+        <input id="tutorialTitleInput" type="text" placeholder="Tutorial title" style="flex:1;min-width:140px;">
+        <input id="tutorialUrlInput" type="url" placeholder="https://youtu..." style="flex:2;min-width:180px;">
+        <button type="button" onclick="addCrewVideo('tutorial')">Add Tutorial</button>
       `;
-      tutHeading.insertAdjacentElement("afterend", adminForm);
+      tutEl.insertAdjacentElement("afterend", adminForm);
     }
   }
 
-  if (adminForm) adminForm.classList.toggle("hidden", !isAdmin);
+  if (adminForm) {
+    adminForm.classList.remove("hidden");
+    adminForm.style.display = isAdmin ? "flex" : "none";
+  }
 
-  const videos = await loadCrewVideosRemote();
-  const tutorials = videos.filter((v) => v.category === "tutorial");
-  const shared = videos.filter((v) => v.category !== "tutorial");
-
-  renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
-  renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
+  try {
+    const videos = await loadCrewVideosRemote();
+    const tutorials = videos.filter((v) => v.category === "tutorial");
+    const shared = videos.filter((v) => v.category !== "tutorial");
+    renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
+    renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
+  } catch (err) {
+    console.error("renderVideoTab error:", err);
+  }
 }
 
   </script>
