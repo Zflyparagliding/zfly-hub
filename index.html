@@ -2353,6 +2353,28 @@ function playCrewVideo(videoId) {
   `;
 }
 
+function getCurrentVideoActorId() {
+  if (typeof currentProfile === "object" && currentProfile) {
+    return String(
+      currentProfile.id ||
+      currentProfile.user_id ||
+      currentProfile.email ||
+      currentProfile.callsign ||
+      currentProfile.name ||
+      ""
+    ).trim();
+  }
+  return "";
+}
+
+function canDeleteCrewVideo(video) {
+  if (!video) return false;
+  if (isVideoAdminUser()) return true;
+  const actorId = getCurrentVideoActorId();
+  if (!actorId) return false;
+  return Boolean(video.addedById && video.addedById === actorId);
+}
+
 function addCrewVideo(category) {
   const isTutorial = category === "tutorial";
   if (isTutorial && !isVideoAdminUser()) {
@@ -2381,6 +2403,7 @@ function addCrewVideo(category) {
     title: title || (isTutorial ? "Tutorial Clip" : "Shared Clip"),
     url: normalized,
     addedBy: currentProfile?.callsign || currentProfile?.name || "Pilot",
+    addedById: getCurrentVideoActorId(),
     createdAt: new Date().toISOString()
   });
   saveCrewVideos(videos);
@@ -2394,8 +2417,8 @@ function deleteCrewVideo(videoId) {
   const videos = loadCrewVideos();
   const target = videos.find((v) => v.id === videoId);
   if (!target) return;
-  if (target.category === "tutorial" && !isVideoAdminUser()) {
-    if (typeof showError === "function") showError("Only admins can delete tutorial videos.");
+  if (!canDeleteCrewVideo(target)) {
+    if (typeof showError === "function") showError("You can only remove videos you posted.");
     return;
   }
   saveCrewVideos(videos.filter((v) => v.id !== videoId));
@@ -2437,8 +2460,8 @@ function renderVideoTab() {
   const tutorials = videos.filter((v) => v.category === "tutorial");
   const shared = videos.filter((v) => v.category !== "tutorial");
 
-  renderVideoListInto("tutorialVideoList", tutorials, () => isAdmin);
-  renderVideoListInto("sharedVideoList", shared, () => true);
+  renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
+  renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
 }
 
   </script>
