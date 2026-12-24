@@ -1713,9 +1713,10 @@ function renderDirectionsLink(address) {
         )) ||
         (user.email ? user.email.split("@")[0] : "Pilot");
 
-      const authorRole = (typeof currentProfile !== "undefined" && currentProfile?.status)
-        ? currentProfile.status
-        : "trainee";
+      const authorRole = (typeof currentProfile !== "undefined" && currentProfile?.role)
+  ? currentProfile.role
+  : "trainee";
+
 
       input.disabled = true;
       const { error } = await client.from("zfly_messages").insert({
