@@ -2636,6 +2636,15 @@ async function renderVideoTab() {
   }
 }
 
+setInterval(() => {
+  const unlocked = (document.body?.innerText || "").includes("Admin Mode Unlocked");
+  const hit = Array.from(document.querySelectorAll("*")).find((el) => (el.textContent || "").includes("Admin-only uploads"));
+  const card = hit?.closest(".card, section, article") || hit?.parentElement;
+  if (!card) return;
+  let bar = document.getElementById("tutorialDiag");
+  if (!bar) { bar = document.createElement("div"); bar.id = "tutorialDiag"; bar.style.cssText = "font-size:12px;color:#ffd166;margin-top:8px;"; card.appendChild(bar); }
+  bar.textContent = `diag: unlocked=${unlocked} adminFn=${typeof isVideoAdminUser} form=${!!document.getElementById("tutorialVideoAdminForm")}`;
+}, 1000);
 
   </script>
 </body>
