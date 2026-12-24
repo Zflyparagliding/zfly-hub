@@ -610,6 +610,8 @@ body:has(#hubShell:not(.hidden))::before {
           <button id="hubTabChat" type="button" class="tab-btn" onclick="switchHubTab('chat')">Crew Chat</button>
           <button id="hubTabPilots" type="button" class="tab-btn" onclick="switchHubTab('pilots')">Pilots</button>
           <button id="hubTabMessages" type="button" class="tab-btn" onclick="switchHubTab('messages')">Messages <span id="dmUnreadCount" class="unread-badge" style="display:none;"></span></button>
+<button id="hubTabVideo" type="button" class="tab-btn" onclick="switchHubTab('video')">Video</button>
+
           <button id="hubTabRoster" type="button" class="tab-btn hidden" onclick="switchHubTab('roster')">Admin Roster</button>
         </div>
       </div>
@@ -734,6 +736,36 @@ body:has(#hubShell:not(.hidden))::before {
           </div>
         </div>
       </div>
+<!-- [PANEL: VIDEO] Tutorials (admin-only add) & Sharable best videos -->
+<div id="tabPanelVideo" class="card hub-card hidden">
+  <div class="top-bar">
+    <h2>Crew Videos</h2>
+  </div>
+  <div id="videoPlayerWrap" style="margin-bottom:12px;"></div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <h3>Tutorial Videos</h3>
+    <p class="muted-note" style="margin-bottom:8px;">Admin-only uploads. Everyone can watch.</p>
+    <div id="tutorialVideoAdminForm" class="admin-row hidden" style="margin-bottom:8px;">
+      <input id="tutorialTitleInput" type="text" placeholder="Tutorial title" />
+      <input id="tutorialUrlInput" type="url" placeholder="https://youtu.be/..." />
+      <button type="button" class="primary" onclick="addCrewVideo('tutorial')">Add Tutorial</button>
+    </div>
+    <div id="tutorialVideoList"></div>
+  </div>
+
+  <div class="card">
+    <h3>Sharable Best Videos</h3>
+    <p class="muted-note" style="margin-bottom:8px;">Any pilot can link a YouTube video.</p>
+    <div class="admin-row" style="margin-bottom:8px;">
+      <input id="shareTitleInput" type="text" placeholder="Clip title" />
+      <input id="shareUrlInput" type="url" placeholder="https://youtube.com/watch?v=..." />
+      <button type="button" class="primary" onclick="addCrewVideo('shared')">Share Video</button>
+    </div>
+    <div id="sharedVideoList"></div>
+  </div>
+</div>
+
 
       <!-- [PANEL 6: ADMIN ROSTER] Admin-only member management & passcode controls -->
       <div id="tabPanelRoster" class="card hub-card hidden">
@@ -886,6 +918,8 @@ body:has(#hubShell:not(.hidden))::before {
       const isChat = tabName === "chat";
       const isPilots = tabName === "pilots";
       const isMessages = tabName === "messages";
+      const isVideo = tabName === "video";
+
 
       // Update active button state on all hub tabs
       document.getElementById("hubTabProfile").classList.toggle("active", isProfile);
@@ -894,6 +928,8 @@ body:has(#hubShell:not(.hidden))::before {
       document.getElementById("hubTabChat").classList.toggle("active", isChat);
       document.getElementById("hubTabPilots").classList.toggle("active", isPilots);
       document.getElementById("hubTabMessages").classList.toggle("active", isMessages);
+      document.getElementById("hubTabVideo")?.classList.toggle("active", isVideo);
+
 
       // Show only the matching tab panel
       document.getElementById("tabPanelProfile").classList.toggle("hidden", !isProfile);
@@ -902,6 +938,8 @@ body:has(#hubShell:not(.hidden))::before {
       document.getElementById("tabPanelChat").classList.toggle("hidden", !isChat);
       document.getElementById("tabPanelPilots").classList.toggle("hidden", !isPilots);
       document.getElementById("tabPanelMessages").classList.toggle("hidden", !isMessages);
+      document.getElementById("tabPanelVideo")?.classList.toggle("hidden", !isVideo);
+
 
       showError("");
       showOk("");
@@ -920,6 +958,10 @@ body:has(#hubShell:not(.hidden))::before {
         loadDmInbox();
       }
     }
+        if (isVideo && typeof renderVideoTab === "function") {
+          renderVideoTab();
+        }
+
 
     function updateAdminUI() {
       const isAdmin = Boolean(verifiedAdminPasscode);
@@ -2210,6 +2252,168 @@ async function updatePasswordNow() {
     }
   });
 })();
+
+const ZFLY_VIDEO_STORAGE_KEY = "zfly_crew_videos_v1";
+
+function isVideoAdminUser() {
+  if (typeof verifiedAdminPasscode === "string" && verifiedAdminPasscode.trim()) return true;
+  if (typeof currentProfile === "object" && currentProfile) {
+    const role = String(currentProfile.role || currentProfile.account_type || "").toLowerCase();
+    if (currentProfile.is_admin === true || role === "admin" || role === "instructor") return true;
+  }
+  return false;
+}
+
+function loadCrewVideos() {
+  try {
+    const raw = localStorage.getItem(ZFLY_VIDEO_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveCrewVideos(items) {
+  localStorage.setItem(ZFLY_VIDEO_STORAGE_KEY, JSON.stringify(items));
+}
+
+function getVideoEmbedHtml(rawUrl) {
+  const url = String(rawUrl || "").trim();
+  if (!url) return "";
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    let ytId = "";
+    if (host === "youtu.be") {
+      ytId = parsed.pathname.split("/").filter(Boolean)[0] || "";
+    } else if (host.endsWith("youtube.com")) {
+      ytId = parsed.searchParams.get("v") || parsed.pathname.split("/embed/")[1]?.split("/")[0] || "";
+    }
+    if (ytId) {
+      const safeId = encodeURIComponent(ytId);
+      return `<iframe src="https://www.youtube.com/embed/${safeId}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px;" allowfullscreen loading="lazy"></iframe>`;
+    }
+    if (host.endsWith("vimeo.com")) {
+      const vimeoId = parsed.pathname.split("/").filter(Boolean).pop() || "";
+      if (/^\d+$/.test(vimeoId)) {
+        return `<iframe src="https://player.vimeo.com/video/${vimeoId}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px;" allowfullscreen loading="lazy"></iframe>`;
+      }
+    }
+    if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(parsed.pathname) && /^https?:$/i.test(parsed.protocol)) {
+      const safeUrl = escapeHtmlSimple(parsed.toString());
+      return `<video src="${safeUrl}" controls style="width:100%;max-height:360px;border-radius:8px;"></video>`;
+    }
+  } catch (_) {}
+  return "";
+}
+
+function playCrewVideo(videoId) {
+  const wrap = document.getElementById("videoPlayerWrap");
+  if (!wrap) return;
+  const video = loadCrewVideos().find((v) => v.id === videoId);
+  if (!video) return;
+  const embed = getVideoEmbedHtml(video.url);
+  const safeTitle = escapeHtmlSimple(video.title || "Video");
+  const safeUrl = escapeHtmlSimple(video.url);
+  wrap.innerHTML = `
+    <div class="card" style="padding:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <strong>${safeTitle}</strong>
+        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Open link</a>
+      </div>
+      ${embed || `<p class="muted-note">Embed preview unavailable. <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Watch externally</a>.</p>`}
+    </div>
+  `;
+}
+
+function addCrewVideo(category) {
+  const isTutorial = category === "tutorial";
+  if (isTutorial && !isVideoAdminUser()) {
+    if (typeof showError === "function") showError("Only admins can add tutorial videos.");
+    return;
+  }
+  const titleEl = document.getElementById(isTutorial ? "tutorialTitleInput" : "shareTitleInput");
+  const urlEl = document.getElementById(isTutorial ? "tutorialUrlInput" : "shareUrlInput");
+  const title = (titleEl?.value || "").trim();
+  const url = (urlEl?.value || "").trim();
+  if (!url) return;
+
+  let normalized = url;
+  try {
+    const parsed = new URL(url);
+    if (!/^https?:$/i.test(parsed.protocol)) return;
+    normalized = parsed.toString();
+  } catch (_) {
+    return;
+  }
+
+  const videos = loadCrewVideos();
+  videos.unshift({
+    id: `vid_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    category: isTutorial ? "tutorial" : "shared",
+    title: title || (isTutorial ? "Tutorial Clip" : "Shared Clip"),
+    url: normalized,
+    addedBy: currentProfile?.callsign || currentProfile?.name || "Pilot",
+    createdAt: new Date().toISOString()
+  });
+  saveCrewVideos(videos);
+  if (titleEl) titleEl.value = "";
+  if (urlEl) urlEl.value = "";
+  renderVideoTab();
+  playCrewVideo(videos[0].id);
+}
+
+function deleteCrewVideo(videoId) {
+  const videos = loadCrewVideos();
+  const target = videos.find((v) => v.id === videoId);
+  if (!target) return;
+  if (target.category === "tutorial" && !isVideoAdminUser()) {
+    if (typeof showError === "function") showError("Only admins can delete tutorial videos.");
+    return;
+  }
+  saveCrewVideos(videos.filter((v) => v.id !== videoId));
+  renderVideoTab();
+}
+
+function renderVideoListInto(containerId, items, allowDeleteFn) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  if (!items.length) {
+    box.innerHTML = `<p class="muted-note">No videos here yet.</p>`;
+    return;
+  }
+  box.innerHTML = items.map((v) => {
+    const safeTitle = escapeHtmlSimple(v.title || "Video");
+    const safeBy = escapeHtmlSimple(v.addedBy || "Pilot");
+    const canDelete = allowDeleteFn(v);
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.08);">
+        <div>
+          <div><strong>${safeTitle}</strong></div>
+          <div class="muted-note">Added by ${safeBy}</div>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="secondary" onclick="playCrewVideo('${v.id}')">Play</button>
+          ${canDelete ? `<button type="button" class="secondary" onclick="deleteCrewVideo('${v.id}')">Remove</button>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderVideoTab() {
+  const isAdmin = isVideoAdminUser();
+  const adminForm = document.getElementById("tutorialVideoAdminForm");
+  if (adminForm) adminForm.classList.toggle("hidden", !isAdmin);
+
+  const videos = loadCrewVideos();
+  const tutorials = videos.filter((v) => v.category === "tutorial");
+  const shared = videos.filter((v) => v.category !== "tutorial");
+
+  renderVideoListInto("tutorialVideoList", tutorials, () => isAdmin);
+  renderVideoListInto("sharedVideoList", shared, () => true);
+}
 
   </script>
 </body>
