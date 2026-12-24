@@ -2569,7 +2569,9 @@ function renderVideoListInto(containerId, items, allowDeleteFn) {
 }
 
 async function renderVideoTab() {
-  const isAdmin = typeof isVideoAdminUser === "function" ? isVideoAdminUser() : false;
+  const isAdmin =
+    (typeof isVideoAdminUser === "function" && isVideoAdminUser()) ||
+    (document.body?.innerText || "").includes("Admin Mode Unlocked");
 
   let videos = [];
   try {
@@ -2578,33 +2580,54 @@ async function renderVideoTab() {
     console.error("loadCrewVideosRemote failed:", err);
   }
 
-  const tutorials = Array.isArray(videos) ? videos.filter((v) => v.category === "tutorial") : [];
-  const shared = Array.isArray(videos) ? videos.filter((v) => v.category !== "tutorial") : [];
+  const list = Array.isArray(videos) ? videos : [];
+  const tutorials = list.filter((v) => v.category === "tutorial");
+  const shared = list.filter((v) => v.category !== "tutorial");
 
-  renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
-  renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
+  try {
+    renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
+  } catch (err) {
+    console.error("tutorial list render failed:", err);
+  }
 
-  const tutHeading = Array.from(document.querySelectorAll("h1,h2,h3,h4,div,p,strong,span,button"))
-    .find((el) => el.children.length === 0 && (el.textContent || "").trim() === "Tutorial Videos");
+  try {
+    renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
+  } catch (err) {
+    console.error("shared list render failed:", err);
+  }
+
+  const tutAnchor = Array.from(document.querySelectorAll("h1,h2,h3,h4,div,p,strong,span,button")).find(
+    (el) => {
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || "").trim();
+      return t === "Tutorial Videos" || t.includes("Admin-only uploads");
+    }
+  );
   const tutList = document.getElementById("tutorialVideoList");
   const tutCard =
     tutList?.closest(".card, section, article") ||
-    tutHeading?.closest(".card, section, article") ||
-    tutList?.parentElement ||
-    tutHeading?.parentElement;
+    tutAnchor?.closest(".card, section, article") ||
+    tutAnchor?.parentElement ||
+    tutList?.parentElement;
 
   let adminForm = document.getElementById("tutorialVideoAdminForm");
 
   if (isAdmin && tutCard && !adminForm) {
     adminForm = document.createElement("div");
     adminForm.id = "tutorialVideoAdminForm";
-    adminForm.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;";
-    adminForm.innerHTML = `
-      <input id="tutorialTitleInput" type="text" placeholder="Tutorial title" style="flex:1;min-width:140px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:#0f1b2d;color:#eef4ff;">
-      <input id="tutorialUrlInput" type="url" placeholder="https://youtu..." style="flex:2;min-width:180px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:#0f1b2d;color:#eef4ff;">
-      <button type="button" onclick="addCrewVideo('tutorial')" style="padding:10px 14px;border-radius:10px;border:0;background:#22a6f2;color:#fff;font-weight:600;">Add Tutorial</button>
-    `;
-    tutCard.appendChild(adminForm);
+    adminForm.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px;";
+    adminForm.innerHTML =
+      '<input id="tutorialTitleInput" type="text" placeholder="Tutorial title" style="flex:1;min-width:140px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:#0f1b2d;color:#eef4ff;">' +
+      '<input id="tutorialUrlInput" type="url" placeholder="https://youtu..." style="flex:2;min-width:180px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:#0f1b2d;color:#eef4ff;">' +
+      '<button type="button" onclick="addCrewVideo(\'tutorial\')" style="padding:10px 14px;border-radius:10px;border:0;background:#22a6f2;color:#fff;font-weight:600;">Add Tutorial</button>';
+
+    if (tutAnchor && tutAnchor.parentElement === tutCard) {
+      tutAnchor.insertAdjacentElement("afterend", adminForm);
+    } else if (tutList && tutList.parentElement === tutCard) {
+      tutCard.insertBefore(adminForm, tutList);
+    } else {
+      tutCard.appendChild(adminForm);
+    }
   }
 
   if (adminForm) {
@@ -2612,6 +2635,7 @@ async function renderVideoTab() {
     adminForm.style.display = isAdmin ? "flex" : "none";
   }
 }
+
 
   </script>
 </body>
