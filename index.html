@@ -2636,18 +2636,7 @@ async function renderVideoTab() {
   }
 }
 
-(function () {
-  const stamp = document.createElement("div");
-  stamp.id = "buildStamp";
-  stamp.textContent = "BUILD-CHECK-01";
-  stamp.style.cssText = "font-size:11px;color:#7dd3fc;opacity:0.9;margin-top:4px;";
-  const sub = Array.from(document.querySelectorAll("div,p,span")).find(
-    (el) => el.children.length === 0 && (el.textContent || "").includes("Crew Check-In & Flight Status")
-  );
-  if (sub && sub.parentElement && !document.getElementById("buildStamp")) {
-    sub.parentElement.appendChild(stamp);
-  }
-})();
+
 
   </script>
 </body>
