@@ -2280,6 +2280,7 @@ async function updatePasswordNow() {
 })();
 
 const ZFLY_VIDEO_STORAGE_KEY = "zfly_crew_videos_v1";
+let cachedCrewVideos = [];
 
 function isVideoAdminUser() {
   if (typeof verifiedAdminPasscode === "string" && verifiedAdminPasscode.trim()) return true;
@@ -2301,7 +2302,41 @@ function loadCrewVideos() {
 }
 
 function saveCrewVideos(items) {
-  localStorage.setItem(ZFLY_VIDEO_STORAGE_KEY, JSON.stringify(items));
+  try {
+    localStorage.setItem(ZFLY_VIDEO_STORAGE_KEY, JSON.stringify(items));
+  } catch (_) {}
+}
+
+function getCrewVideosSource() {
+  if (cachedCrewVideos.length) return cachedCrewVideos;
+  return loadCrewVideos();
+}
+
+function extractYouTubeId(rawUrl) {
+  const url = String(rawUrl || "").trim();
+  if (!url) return "";
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    if (host === "youtu.be") {
+      return parsed.pathname.split("/").filter(Boolean)[0] || "";
+    }
+    if (host.endsWith("youtube.com") || host.endsWith("youtube-nocookie.com")) {
+      return (
+        parsed.searchParams.get("v") ||
+        parsed.pathname.split("/shorts/")[1]?.split("/")[0] ||
+        parsed.pathname.split("/embed/")[1]?.split("/")[0] ||
+        ""
+      );
+    }
+  } catch (_) {}
+  return "";
+}
+
+function getVideoThumbnailUrl(rawUrl) {
+  const ytId = extractYouTubeId(rawUrl);
+  if (!ytId) return "";
+  return `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
 }
 
 function getVideoEmbedHtml(rawUrl) {
@@ -2310,12 +2345,7 @@ function getVideoEmbedHtml(rawUrl) {
   try {
     const parsed = new URL(url);
     const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
-    let ytId = "";
-    if (host === "youtu.be") {
-      ytId = parsed.pathname.split("/").filter(Boolean)[0] || "";
-    } else if (host.endsWith("youtube.com")) {
-      ytId = parsed.searchParams.get("v") || parsed.pathname.split("/embed/")[1]?.split("/")[0] || "";
-    }
+    const ytId = extractYouTubeId(url);
     if (ytId) {
       const safeId = encodeURIComponent(ytId);
       return `<iframe src="https://www.youtube.com/embed/${safeId}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px;" allowfullscreen loading="lazy"></iframe>`;
@@ -2334,18 +2364,47 @@ function getVideoEmbedHtml(rawUrl) {
   return "";
 }
 
+async function loadCrewVideosRemote() {
+  const client = typeof getClient === "function" ? getClient() : null;
+  if (!client) return getCrewVideosSource();
+
+  const { data, error } = await client
+    .from("crew_videos")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  if (error) {
+    if (typeof showError === "function") showError(error.message || "Could not load videos.");
+    return getCrewVideosSource();
+  }
+
+  cachedCrewVideos = (Array.isArray(data) ? data : []).map((row) => ({
+    id: row.id,
+    category: row.category,
+    title: row.title,
+    url: row.url,
+    addedBy: row.added_by || "Pilot",
+    addedById: row.added_by_id || "",
+    createdAt: row.created_at
+  }));
+
+  saveCrewVideos(cachedCrewVideos);
+  return cachedCrewVideos;
+}
+
 function playCrewVideo(videoId) {
   const wrap = document.getElementById("videoPlayerWrap");
   if (!wrap) return;
-  const video = loadCrewVideos().find((v) => v.id === videoId);
+  const video = getCrewVideosSource().find((v) => String(v.id) === String(videoId));
   if (!video) return;
   const embed = getVideoEmbedHtml(video.url);
   const safeTitle = escapeHtmlSimple(video.title || "Video");
   const safeUrl = escapeHtmlSimple(video.url);
   wrap.innerHTML = `
-    <div class="card" style="padding:10px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <strong>${safeTitle}</strong>
+    <div class="card" style="padding:10px;max-width:100%;box-sizing:border-box;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <strong style="overflow-wrap:anywhere;">${safeTitle}</strong>
         <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Open link</a>
       </div>
       ${embed || `<p class="muted-note">Embed preview unavailable. <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Watch externally</a>.</p>`}
@@ -2367,15 +2426,17 @@ function getCurrentVideoActorId() {
   return "";
 }
 
+
 function canDeleteCrewVideo(video) {
   if (!video) return false;
   if (isVideoAdminUser()) return true;
   const actorId = getCurrentVideoActorId();
   if (!actorId) return false;
-  return Boolean(video.addedById && video.addedById === actorId);
+  const ownerId = String(video.addedById || video.added_by_id || "").trim();
+  return Boolean(ownerId && ownerId === actorId);
 }
 
-function addCrewVideo(category) {
+async function addCrewVideo(category) {
   const isTutorial = category === "tutorial";
   if (isTutorial && !isVideoAdminUser()) {
     if (typeof showError === "function") showError("Only admins can add tutorial videos.");
@@ -2396,73 +2457,127 @@ function addCrewVideo(category) {
     return;
   }
 
-  const videos = loadCrewVideos();
-  videos.unshift({
-    id: `vid_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+  const actorId = getCurrentVideoActorId();
+  const addedBy = currentProfile?.callsign || currentProfile?.name || "Pilot";
+  const payload = {
     category: isTutorial ? "tutorial" : "shared",
     title: title || (isTutorial ? "Tutorial Clip" : "Shared Clip"),
     url: normalized,
-    addedBy: currentProfile?.callsign || currentProfile?.name || "Pilot",
-    addedById: getCurrentVideoActorId(),
-    createdAt: new Date().toISOString()
-  });
-  saveCrewVideos(videos);
+    added_by: addedBy,
+    added_by_id: actorId
+  };
+
+  const client = typeof getClient === "function" ? getClient() : null;
+  if (!client) {
+    const localItem = {
+      id: `vid_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      category: payload.category,
+      title: payload.title,
+      url: payload.url,
+      addedBy,
+      addedById: actorId,
+      createdAt: new Date().toISOString()
+    };
+    cachedCrewVideos = [localItem, ...getCrewVideosSource()];
+    saveCrewVideos(cachedCrewVideos);
+    if (titleEl) titleEl.value = "";
+    if (urlEl) urlEl.value = "";
+    await renderVideoTab();
+    playCrewVideo(localItem.id);
+    return;
+  }
+
+  const { data, error } = await client
+    .from("crew_videos")
+    .insert(payload)
+    .select()
+    .single();
+
+  if (error) {
+    if (typeof showError === "function") showError(error.message || "Could not save video.");
+    return;
+  }
+
   if (titleEl) titleEl.value = "";
   if (urlEl) urlEl.value = "";
-  renderVideoTab();
-  playCrewVideo(videos[0].id);
+  await renderVideoTab();
+  if (data?.id) playCrewVideo(data.id);
 }
 
-function deleteCrewVideo(videoId) {
-  const videos = loadCrewVideos();
-  const target = videos.find((v) => v.id === videoId);
+async function deleteCrewVideo(videoId) {
+  const videos = getCrewVideosSource();
+  const target = videos.find((v) => String(v.id) === String(videoId));
   if (!target) return;
   if (!canDeleteCrewVideo(target)) {
     if (typeof showError === "function") showError("You can only remove videos you posted.");
     return;
   }
-  saveCrewVideos(videos.filter((v) => v.id !== videoId));
-  renderVideoTab();
+
+  const client = typeof getClient === "function" ? getClient() : null;
+  if (client) {
+    const { error } = await client.from("crew_videos").delete().eq("id", videoId);
+    if (error) {
+      if (typeof showError === "function") showError(error.message || "Could not remove video.");
+      return;
+    }
+    cachedCrewVideos = cachedCrewVideos.filter((v) => String(v.id) !== String(videoId));
+    saveCrewVideos(cachedCrewVideos);
+  } else {
+    cachedCrewVideos = videos.filter((v) => String(v.id) !== String(videoId));
+    saveCrewVideos(cachedCrewVideos);
+  }
+
+  await renderVideoTab();
 }
 
 function renderVideoListInto(containerId, items, allowDeleteFn) {
   const box = document.getElementById(containerId);
   if (!box) return;
   if (!items.length) {
-    box.innerHTML = `<p class="muted-note">No videos here yet.</p>`;
+    box.innerHTML = '<p class="muted-note">No videos here yet.</p>';
     return;
   }
   box.innerHTML = items.map((v) => {
+    const safeId = escapeHtmlSimple(String(v.id));
     const safeTitle = escapeHtmlSimple(v.title || "Video");
-    const safeBy = escapeHtmlSimple(v.addedBy || "Pilot");
+    const safeBy = escapeHtmlSimple(v.addedBy || v.added_by || "Pilot");
+    const thumb = getVideoThumbnailUrl(v.url);
+    const thumbHtml = thumb
+      ? `<img src="${escapeHtmlSimple(thumb)}" alt="${safeTitle}" loading="lazy" style="width:88px;height:50px;object-fit:cover;border-radius:6px;flex:0 0 88px;background:#111;">`
+      : `<div style="width:88px;height:50px;border-radius:6px;flex:0 0 88px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:11px;opacity:0.7;">Clip</div>`;
     const canDelete = allowDeleteFn(v);
     return `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.08);">
-        <div>
-          <div><strong>${safeTitle}</strong></div>
-          <div class="muted-note">Added by ${safeBy}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.08);min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+          ${thumbHtml}
+          <div style="min-width:0;">
+            <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${safeTitle}</strong></div>
+            <div class="muted-note" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Added by ${safeBy}</div>
+          </div>
         </div>
-        <div class="btn-group">
-          <button type="button" class="secondary" onclick="playCrewVideo('${v.id}')">Play</button>
-          ${canDelete ? `<button type="button" class="secondary" onclick="deleteCrewVideo('${v.id}')">Remove</button>` : ""}
+        <div class="btn-group" style="flex-shrink:0;">
+          <button type="button" class="secondary" onclick="playCrewVideo('${safeId}')">Play</button>
+          ${canDelete ? `<button type="button" class="secondary" onclick="deleteCrewVideo('${safeId}')">Remove</button>` : ""}
         </div>
       </div>
     `;
   }).join("");
 }
 
-function renderVideoTab() {
+async function renderVideoTab() {
   const isAdmin = isVideoAdminUser();
   const adminForm = document.getElementById("tutorialVideoAdminForm");
   if (adminForm) adminForm.classList.toggle("hidden", !isAdmin);
 
-  const videos = loadCrewVideos();
+  const videos = await loadCrewVideosRemote();
   const tutorials = videos.filter((v) => v.category === "tutorial");
   const shared = videos.filter((v) => v.category !== "tutorial");
 
   renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
   renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
 }
+
+
 
   </script>
 </body>
