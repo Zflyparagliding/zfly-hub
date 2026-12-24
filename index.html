@@ -1715,7 +1715,8 @@ function renderDirectionsLink(address) {
 
       const authorRole = (typeof currentProfile !== "undefined" && currentProfile?.role)
   ? currentProfile.role
-  : "trainee";
+  : (typeof verifiedAdminPasscode !== "undefined" && verifiedAdminPasscode ? "instructor" : "trainee");
+
 
 
       input.disabled = true;
