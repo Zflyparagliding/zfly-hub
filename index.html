@@ -2569,40 +2569,40 @@ function renderVideoListInto(containerId, items, allowDeleteFn) {
 }
 
 async function renderVideoTab() {
-  const isAdmin = isVideoAdminUser();
+  const isAdmin = typeof isVideoAdminUser === "function" ? isVideoAdminUser() : false;
+
+  let videos = [];
+  try {
+    videos = await loadCrewVideosRemote();
+  } catch (err) {
+    console.error("loadCrewVideosRemote failed:", err);
+  }
+
+  const tutorials = Array.isArray(videos) ? videos.filter((v) => v.category === "tutorial") : [];
+  const shared = Array.isArray(videos) ? videos.filter((v) => v.category !== "tutorial") : [];
+
+  renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
+  renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
+
+  const tutList = document.getElementById("tutorialVideoList");
+  const tutCard = tutList?.closest(".card, section, article") || tutList?.parentElement;
   let adminForm = document.getElementById("tutorialVideoAdminForm");
 
-  if (!adminForm && isAdmin) {
-    const tutEl = Array.from(document.querySelectorAll("*")).find(
-      (el) => el.children.length === 0 && (el.textContent || "").trim() === "Tutorial Videos"
-    );
-    const host = tutEl?.parentElement;
-    if (host) {
-      adminForm = document.createElement("div");
-      adminForm.id = "tutorialVideoAdminForm";
-      adminForm.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;";
-      adminForm.innerHTML = `
-        <input id="tutorialTitleInput" type="text" placeholder="Tutorial title" style="flex:1;min-width:140px;">
-        <input id="tutorialUrlInput" type="url" placeholder="https://youtu..." style="flex:2;min-width:180px;">
-        <button type="button" onclick="addCrewVideo('tutorial')">Add Tutorial</button>
-      `;
-      tutEl.insertAdjacentElement("afterend", adminForm);
-    }
+  if (isAdmin && tutCard && !adminForm) {
+    adminForm = document.createElement("div");
+    adminForm.id = "tutorialVideoAdminForm";
+    adminForm.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;";
+    adminForm.innerHTML = `
+      <input id="tutorialTitleInput" type="text" placeholder="Tutorial title" style="flex:1;min-width:140px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:#0f1b2d;color:#eef4ff;">
+      <input id="tutorialUrlInput" type="url" placeholder="https://youtu..." style="flex:2;min-width:180px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:#0f1b2d;color:#eef4ff;">
+      <button type="button" onclick="addCrewVideo('tutorial')" style="padding:10px 14px;border-radius:10px;border:0;background:#22a6f2;color:#fff;font-weight:600;">Add Tutorial</button>
+    `;
+    tutCard.appendChild(adminForm);
   }
 
   if (adminForm) {
     adminForm.classList.remove("hidden");
     adminForm.style.display = isAdmin ? "flex" : "none";
-  }
-
-  try {
-    const videos = await loadCrewVideosRemote();
-    const tutorials = videos.filter((v) => v.category === "tutorial");
-    const shared = videos.filter((v) => v.category !== "tutorial");
-    renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
-    renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
-  } catch (err) {
-    console.error("renderVideoTab error:", err);
   }
 }
 
