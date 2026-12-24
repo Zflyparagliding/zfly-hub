@@ -2570,7 +2570,27 @@ function renderVideoListInto(containerId, items, allowDeleteFn) {
 
 async function renderVideoTab() {
   const isAdmin = isVideoAdminUser();
-  const adminForm = document.getElementById("tutorialVideoAdminForm");
+  let adminForm = document.getElementById("tutorialVideoAdminForm");
+
+  if (!adminForm && isAdmin) {
+    const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, p, strong"));
+    const tutHeading = headings.find((el) => (el.textContent || "").trim() === "Tutorial Videos");
+    const card = tutHeading?.closest(".card") || tutHeading?.parentElement;
+    if (card) {
+      adminForm = document.createElement("div");
+      adminForm.id = "tutorialVideoAdminForm";
+      adminForm.style.margin = "10px 0";
+      adminForm.innerHTML = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="tutorialTitleInput" type="text" placeholder="Tutorial title" style="flex:1;min-width:140px;">
+          <input id="tutorialUrlInput" type="url" placeholder="https://youtu..." style="flex:2;min-width:180px;">
+          <button type="button" onclick="addCrewVideo('tutorial')">Add Tutorial</button>
+        </div>
+      `;
+      tutHeading.insertAdjacentElement("afterend", adminForm);
+    }
+  }
+
   if (adminForm) adminForm.classList.toggle("hidden", !isAdmin);
 
   const videos = await loadCrewVideosRemote();
@@ -2580,8 +2600,6 @@ async function renderVideoTab() {
   renderVideoListInto("tutorialVideoList", tutorials, (v) => canDeleteCrewVideo(v));
   renderVideoListInto("sharedVideoList", shared, (v) => canDeleteCrewVideo(v));
 }
-
-
 
   </script>
 </body>
