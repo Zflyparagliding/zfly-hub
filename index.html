@@ -2284,12 +2284,16 @@ let cachedCrewVideos = [];
 
 function isVideoAdminUser() {
   if (typeof verifiedAdminPasscode === "string" && verifiedAdminPasscode.trim()) return true;
+  if (typeof adminUnlocked !== "undefined" && adminUnlocked) return true;
   if (typeof currentProfile === "object" && currentProfile) {
     const role = String(currentProfile.role || currentProfile.account_type || "").toLowerCase();
     if (currentProfile.is_admin === true || role === "admin" || role === "instructor") return true;
   }
+  const bodyText = document.body?.innerText || "";
+  if (bodyText.includes("Admin Mode Unlocked")) return true;
   return false;
 }
+
 
 function loadCrewVideos() {
   try {
