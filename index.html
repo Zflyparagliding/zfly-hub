@@ -1205,16 +1205,22 @@ function renderDirectionsLink(address) {
     }
       // Toggles a site's hourly wind drawer and lazy-loads 12 upcoming hours from Open-Meteo.
       async function toggleHourlyWind(siteId, lat, lon) {
-        const box = document.getElementById(`hourly-${siteId}`);
-        if (!box) return;
+        // Grab both the drawer and its matching toggle button by site ID.
+const box = document.getElementById(`hourly-${siteId}`);
+const btn = document.getElementById(`hourly-btn-${siteId}`);
+if (!box) return;
 
-        // Collapse if already open.
-        if (!box.classList.contains("hidden")) {
-          box.classList.add("hidden");
-          return;
-        }
+// Collapse the drawer and reset the button label back to "Hourly" if already open.
+if (!box.classList.contains("hidden")) {
+  box.classList.add("hidden");
+  if (btn) btn.textContent = "Hourly";
+  return;
+}
 
-        box.classList.remove("hidden");
+// Open the drawer and switch the button label to "Back".
+box.classList.remove("hidden");
+if (btn) btn.textContent = "Back";
+
         // Reuse the cached fetch so toggling doesn't hit Open-Meteo again.
         if (box.dataset.loaded === "1") return;
 
