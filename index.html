@@ -616,10 +616,11 @@ body:has(#hubShell:not(.hidden))::before {
 
       <!-- [PANEL 1: MY PROFILE] Displays current pilot info -->
       <div id="tabPanelProfile" class="card hub-card">
-        <div class="meta-row">
-          <span class="meta-label">Member ID</span>
-          <strong id="outMemberCode">--</strong>
-        </div>
+       <div class="meta-row" style="display:none;">
+  <span class="meta-label">Member ID</span>
+  <strong id="outMemberCode">--</strong>
+</div>
+
         <div class="meta-row">
           <span class="meta-label">Callsign / Name</span>
           <strong id="outName">--</strong>
