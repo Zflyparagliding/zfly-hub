@@ -1670,7 +1670,9 @@ function renderDirectionsLink(address) {
       const isAdmin = Boolean(verifiedAdminPasscode);
       listEl.innerHTML = data.map((msg) => {
         const timeStr = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-        const roleLabel = escapeHtml(msg.author_role || "trainee");
+                  const rawRole = String(msg.author_role || "trainee").trim();
+          const roleLabel = escapeHtml(rawRole.charAt(0).toUpperCase() + rawRole.slice(1));
+
         const delBtn = isAdmin
           ? `<button type="button" class="danger-btn" style="padding:2px 8px; font-size:11px;" onclick="deleteMessage('${escapeHtml(msg.id)}')">Delete</button>`
           : "";
