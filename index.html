@@ -1151,7 +1151,12 @@ function renderDirectionsLink(address) {
             <div class="site-top" style="margin-bottom:0;">
               <span class="muted-note">${w.updatedAt ? `Updated ${escapeHtml(w.updatedAt)}` : ""}</span>
               ${isAdmin ? `<button type="button" class="danger-btn" onclick="deleteLaunchSite('${escapeHtml(site.id)}')">Remove</button>` : ""}
-            </div>
+               <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+                <button type="button" class="secondary-btn" onclick="toggleHourlyWind('${escapeHtml(site.id)}', ${Number(site.latitude)}, ${Number(site.longitude)})">Hourly</button>
+              </div>
+              <div id="hourly-${escapeHtml(site.id)}" class="hourly-box hidden" style="margin-top:8px;"></div>
+
+           </div>
           </div>
         `;
       }).join("");
@@ -1196,6 +1201,72 @@ function renderDirectionsLink(address) {
         noteEl.textContent = `Live conditions per launch site · Last synced ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
       }
     }
+      // Toggles a site's hourly wind drawer and lazy-loads 12 upcoming hours from Open-Meteo.
+      async function toggleHourlyWind(siteId, lat, lon) {
+        const box = document.getElementById(`hourly-${siteId}`);
+        if (!box) return;
+
+        // Collapse if already open.
+        if (!box.classList.contains("hidden")) {
+          box.classList.add("hidden");
+          return;
+        }
+
+        box.classList.remove("hidden");
+        // Reuse the cached fetch so toggling doesn't hit Open-Meteo again.
+        if (box.dataset.loaded === "1") return;
+
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+          box.innerHTML = `<p class="muted-note">Missing coordinates for hourly forecast.</p>`;
+          return;
+        }
+
+        box.innerHTML = `<p class="muted-note">Loading hourly wind...</p>`;
+
+        try {
+          const url =
+            `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}` +
+            `&longitude=${encodeURIComponent(lon)}` +
+            `&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m` +
+            `&wind_speed_unit=mph&forecast_days=1&timezone=auto`;
+
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          const times = data?.hourly?.time || [];
+          const speeds = data?.hourly?.wind_speed_10m || [];
+          const gusts = data?.hourly?.wind_gusts_10m || [];
+          const dirs = data?.hourly?.wind_direction_10m || [];
+
+          // Slice 12 upcoming hours starting from the current local time.
+          const now = Date.now();
+          const startIdx = Math.max(0, times.findIndex((t) => new Date(t).getTime() >= now));
+          const slice = times.slice(startIdx, startIdx + 12);
+
+          if (!slice.length) {
+            box.innerHTML = `<p class="muted-note">No upcoming hourly data.</p>`;
+            return;
+          }
+
+          box.innerHTML = slice.map((t, i) => {
+            const idx = startIdx + i;
+            const label = new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+            const spd = Math.round(speeds[idx] ?? 0);
+            const gst = Math.round(gusts[idx] ?? 0);
+            const deg = Math.round(dirs[idx] ?? 0);
+            return `<div style="display:flex; justify-content:space-between; font-size:12px; padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+              <span>${escapeHtml(label)}</span>
+              <span>${spd} mph (gust ${gst}) · ${deg}°</span>
+            </div>`;
+          }).join("");
+
+          box.dataset.loaded = "1";
+        } catch (err) {
+          box.innerHTML = `<p class="muted-note">Hourly wind unavailable.</p>`;
+        }
+      }
+
 
     async function addLaunchSite() {
       const client = getClient();
