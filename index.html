@@ -1344,10 +1344,11 @@ function renderDirectionsLink(address) {
               <div>
                 <label>Role</label>
                 <select id="role-${safeId}">
-                  <option value="trainee" ${safeRole === "trainee" ? "selected" : ""}>trainee</option>
-                  <option value="pilot" ${safeRole === "pilot" ? "selected" : ""}>pilot</option>
-                  <option value="instructor" ${safeRole === "instructor" ? "selected" : ""}>instructor</option>
-                  <option value="admin" ${safeRole === "admin" ? "selected" : ""}>admin</option>
+                                    <option value="trainee" ${safeRole === "trainee" ? "selected" : ""}>Trainee</option>
+                  <option value="pilot" ${safeRole === "pilot" ? "selected" : ""}>Pilot</option>
+                  <option value="instructor" ${safeRole === "instructor" ? "selected" : ""}>Instructor</option>
+                  <option value="admin" ${safeRole === "admin" ? "selected" : ""}>Admin</option>
+
                 </select>
               </div>
               <div>
