@@ -520,6 +520,82 @@ body:has(#hubShell:not(.hidden))::before {
   white-space: nowrap;
   flex-shrink: 0;
 }
+/* === 7-DAY FORECAST & LIVE SAFETY PILL STYLES === */
+
+/* Keeps the existing condition badge (like OVERCAST) and live safety pill side-by-side */
+.site-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Horizontal scrollable row holding the 7 day buttons */
+.forecast-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 0 8px;
+  margin-bottom: 8px;
+}
+
+/* Individual day card button inside the 7-day strip */
+.forecast-day-btn {
+  flex: 0 0 auto;
+  min-width: 78px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.75);
+  color: #e2e8f0;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+/* Highlight style for whichever day is currently selected */
+.forecast-day-btn.active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.18);
+}
+
+/* Small rounded badge showing Good / Exp. Only / No-Fly */
+.fly-pill {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Color themes for each flyability status badge */
+.fly-good { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+.fly-caution { background: rgba(234, 179, 8, 0.2); color: #facc15; }
+.fly-no { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+/* Summary banner above the hourly rows giving the safety recommendation */
+.forecast-brief {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  margin-bottom: 8px;
+  background: rgba(15, 23, 42, 0.65);
+  border-left: 3px solid #38bdf8;
+}
+
+/* Single row showing one hour's time, temp, wind/gust/direction, and rain % */
+.forecast-hour-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 4px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 12px;
+  gap: 8px;
+}
+
 
   </style>
 </head>
@@ -1167,12 +1243,23 @@ function renderDirectionsLink(address) {
           condition: "Loading...",
           updatedAt: ""
         };
+// Compute live Green / Yellow / Red status pill from the site's current wind & gusts
+const liveWindNum = parseFloat(w.windSpeed);
+const liveGustNum = parseFloat(w.gusts);
+const liveRating = (Number.isFinite(liveWindNum) || Number.isFinite(liveGustNum))
+  ? getFlyabilityRating(Number.isFinite(liveWindNum) ? liveWindNum : 0, Number.isFinite(liveGustNum) ? liveGustNum : 0, 0)
+  : null;
 
         return `
           <div class="site-card">
             <div class="site-top">
               <strong>${escapeHtml(site.name)}</strong>
-              <span class="pill">${escapeHtml(w.condition)}</span>
+              <!-- Condition badge + live safety pill side-by-side -->
+<div class="site-status-group">
+  <span class="pill">${escapeHtml(w.condition)}</span>
+  ${liveRating ? `<span class="fly-pill ${liveRating.cls}" style="margin-top:0;">${liveRating.label}</span>` : ""}
+</div>
+
             </div>
           ${site.address ? renderDirectionsLink(site.address) : ""}
 
@@ -1201,6 +1288,13 @@ function renderDirectionsLink(address) {
                <!-- Renders a single Hourly toggle button (with ID for Back/Hourly switching) and its hidden forecast drawer. -->
 <div style="margin-top:8px; display:flex; gap:8px; align-items:center; justify-content:space-between;">
   <button id="hourly-btn-${escapeHtml(site.id)}" type="button" class="secondary-btn" onclick="toggleHourlyWind('${escapeHtml(site.id)}', ${Number(site.latitude)}, ${Number(site.longitude)})">Hourly</button>
+<!-- Button to load this site's 7-day hourly wind & weather forecast -->
+<button type="button" class="secondary-btn" onclick="loadSevenDayForecast('${escapeHtml(site.id)}', ${Number(site.latitude)}, ${Number(site.longitude)}, 'forecast7-${escapeHtml(site.id)}')">
+  7-Day Wind &amp; Weather
+</button>
+<!-- Target container for the 7-day strip and hourly rows -->
+<div id="forecast7-${escapeHtml(site.id)}" style="margin-top:8px;"></div>
+
 </div>
 <div id="hourly-${escapeHtml(site.id)}" class="hourly-box hidden" style="margin-top:8px;"></div>
 
@@ -1321,6 +1415,132 @@ if (btn) btn.textContent = "Back";
           box.innerHTML = `<p class="muted-note">Hourly wind unavailable.</p>`;
         }
       }
+/* === 7-DAY WEATHER & WIND PLANNER LOGIC === */
+
+// Stores fetched 7-day data per site for 20 minutes to avoid repeat API calls
+const weeklyForecastCache = {};
+
+// Converts wind direction degrees (0-360) into an 8-point compass label
+function getCompassDir(deg) {
+  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  return dirs[Math.round(deg / 45) % 8];
+}
+
+// Rule-based safety check: returns Green / Yellow / Red badge and plain-English advice
+function getFlyabilityRating(sustained, gust, rainProb) {
+  const spread = gust - sustained; // Gap between steady wind and peak gusts
+
+  // Red: strong wind, big gusts, or high chance of rain
+  if (sustained >= 17 || gust >= 22 || rainProb >= 50) {
+    return { cls: "fly-no", label: "No-Fly", note: "High wind, gusts, or rain. Stand down—not recommended at all." };
+  }
+  // Yellow: breezy, punchy gusts, or moderate rain risk
+  if (sustained >= 11 || gust >= 15 || spread >= 7 || rainProb >= 25) {
+    return { cls: "fly-caution", label: "Exp. Only", note: "Punchy or breezy. Not recommended for beginners." };
+  }
+  // Green: manageable conditions for trainees
+  return { cls: "fly-good", label: "Trainees OK", note: "Light/moderate wind looks manageable. Always confirm on launch." };
+}
+
+// Fetches 7-day hourly data from Open-Meteo for a launch site and renders Day 0
+async function loadSevenDayForecast(siteId, lat, lon, targetId) {
+  const box = document.getElementById(targetId);
+  if (!box) return;
+  box.innerHTML = `<p class="muted-note">Loading 7-day forecast...</p>`;
+
+  try {
+    // Reuse cached forecast if less than 20 minutes old
+    const cached = weeklyForecastCache[siteId];
+    let data;
+    if (cached && Date.now() - cached.ts < 20 * 60 * 1000) {
+      data = cached.data;
+    } else {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&forecast_days=7&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=auto&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_gusts_10m,wind_direction_10m`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Weather fetch failed");
+      data = await res.json();
+      weeklyForecastCache[siteId] = { ts: Date.now(), data };
+    }
+    renderSevenDayForecast(data, box, 0);
+  } catch (e) {
+    box.innerHTML = `<p class="muted-note">Could not load 7-day forecast right now.</p>`;
+  }
+}
+
+// Builds the 7-day rating strip, safety banner, and hourly breakdown (pills on days only)
+function renderSevenDayForecast(data, box, selectedDayIdx) {
+  const h = data.hourly;
+  const days = [];
+
+  // Summarize each of the 7 days (24 hours per day)
+  for (let d = 0; d < 7; d++) {
+    const start = d * 24;
+    const end = start + 24;
+    let maxWind = 0, maxGust = 0, maxRain = 0, minT = 999, maxT = -999;
+
+    // Daylight window (7am-7pm) drives the day's Green / Yellow / Red rating pill
+    for (let i = start + 7; i <= start + 19; i++) {
+      if (h.wind_speed_10m[i] > maxWind) maxWind = h.wind_speed_10m[i];
+      if (h.wind_gusts_10m[i] > maxGust) maxGust = h.wind_gusts_10m[i];
+      if (h.precipitation_probability[i] > maxRain) maxRain = h.precipitation_probability[i];
+    }
+    // Full 24-hour window for daily high/low temperatures
+    for (let i = start; i < end; i++) {
+      if (h.temperature_2m[i] < minT) minT = h.temperature_2m[i];
+      if (h.temperature_2m[i] > maxT) maxT = h.temperature_2m[i];
+    }
+
+    const dt = new Date(h.time[start]);
+    const label = dt.toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" });
+    const rating = getFlyabilityRating(maxWind, maxGust, maxRain);
+    days.push({ label, maxWind, maxGust, maxRain, minT, maxT, rating, start });
+  }
+
+  // Render the 7 clickable day buttons
+  const sel = days[selectedDayIdx];
+  const stripHtml = days.map((dy, idx) => `
+    <button type="button" class="forecast-day-btn ${idx === selectedDayIdx ? "active" : ""}" data-day-idx="${idx}">
+      <div><strong>${dy.label}</strong></div>
+      <div>${Math.round(dy.maxT)}° / ${Math.round(dy.minT)}°</div>
+      <div>G${Math.round(dy.maxGust)} mph</div>
+      <span class="fly-pill ${dy.rating.cls}">${dy.rating.label}</span>
+    </button>
+  `).join("");
+
+  // Render hourly rows for the selected day (6am-8pm) without repeating pills per hour
+  let hoursHtml = "";
+  for (let i = sel.start + 6; i <= sel.start + 20; i++) {
+    const hr = h.time[i].slice(11, 16);
+    const w = Math.round(h.wind_speed_10m[i]);
+    const g = Math.round(h.wind_gusts_10m[i]);
+    const dir = getCompassDir(h.wind_direction_10m[i]);
+    const r = h.precipitation_probability[i];
+    const t = Math.round(h.temperature_2m[i]);
+    hoursHtml += `
+      <div class="forecast-hour-row">
+        <span><strong>${hr}</strong></span>
+        <span>${t}°F</span>
+        <span>${w} G${g} mph ${dir}</span>
+        <span>${r}% rain</span>
+      </div>
+    `;
+  }
+
+  // Inject day strip, safety summary, and hourly rows
+  box.innerHTML = `
+    <div class="forecast-strip">${stripHtml}</div>
+    <div class="forecast-brief">
+      <strong>${sel.label} — ${sel.rating.label}:</strong> ${sel.rating.note}
+    </div>
+    <div>${hoursHtml}</div>
+  `;
+
+  // Switch active day when a pilot taps another day button
+  box.querySelectorAll(".forecast-day-btn").forEach(btn => {
+    btn.onclick = () => renderSevenDayForecast(data, box, Number(btn.dataset.dayIdx));
+  });
+}
+
 
 
     async function addLaunchSite() {
