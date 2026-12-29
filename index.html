@@ -484,6 +484,42 @@ body:has(#hubShell:not(.hidden))::before {
   text-decoration: underline;
   word-break: break-word;
 }
+.member-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.member-head input[type="checkbox"],
+#adminSelectAll {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  padding: 0;
+}
+
+.member-head-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.member-head-info strong,
+.member-head .pill {
+  white-space: nowrap;
+}
+
+.member-head a.secondary,
+.member-head button.secondary {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 
   </style>
 </head>
@@ -1425,8 +1461,9 @@ if (btn) btn.textContent = "Back";
               onchange="updateAdminEmailCount()"
               ${m.email ? "" : "disabled"}
             />
-            <div style="flex:1; min-width:0;">
-              <strong>${safeName || "Unnamed Pilot"}</strong>
+            <div class="member-head-info">
+  <strong>${safeName || "Unnamed Pilot"}</strong>
+
               <span class="pill">${safeCode || "NO-ID"}</span>
             </div>
             ${m.email
