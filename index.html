@@ -1833,7 +1833,30 @@ function renderSevenDayForecast(data, box, selectedDayIdx, siteId) {
 
 
       }).join("");
+  const selectAllEl = document.getElementById("rosterSelectAll");
+  if (selectAllEl) selectAllEl.checked = false;
+  if (typeof updateAdminEmailCount === "function") updateAdminEmailCount();
+
     }
+
+function toggleSelectAllRosterEmails(checked) {
+  const container = document.getElementById("rosterList");
+  if (!container) return;
+  container.querySelectorAll("input.admin-email-check:not(:disabled)").forEach((cb) => {
+    cb.checked = checked;
+  });
+  if (typeof updateAdminEmailCount === "function") {
+    updateAdminEmailCount();
+  }
+}
+
+function syncRosterSelectAllState() {
+  const selectAllEl = document.getElementById("rosterSelectAll");
+  const container = document.getElementById("rosterList");
+  if (!selectAllEl || !container) return;
+  const boxes = Array.from(container.querySelectorAll("input.admin-email-check:not(:disabled)"));
+  selectAllEl.checked = boxes.length > 0 && boxes.every((cb) => cb.checked);
+}
 
     async function loadRoster() {
       const client = getClient();
