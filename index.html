@@ -1372,18 +1372,16 @@ const liveRating = (Number.isFinite(liveWindNum) || Number.isFinite(liveGustNum)
               </div>
             </div>
             ${site.notes ? `<p class="muted-note" style="margin-bottom: 6px;">${escapeHtml(site.notes)}</p>` : ""}
-            <div class="site-top" style="margin-bottom:0;">
-              <span class="muted-note">${w.updatedAt ? `Updated ${escapeHtml(w.updatedAt)}` : ""}</span>
-              ${isAdmin ? `<button type="button" class="danger-btn" onclick="deleteLaunchSite('${escapeHtml(site.id)}')">Remove</button>` : ""}
-               <!-- Renders a single Hourly toggle button (with ID for Back/Hourly switching) and its hidden forecast drawer. -->
+            <div class="site-top" <div class="site-top" style="margin-bottom:6px; flex-wrap:wrap; gap:8px;">
+  <span class="muted-note">${w.updatedAt ? `Updated ${escapeHtml(w.updatedAt)}` : ""}</span>
+  ${isAdmin ? `<button type="button" class="danger-btn" onclick="deleteLaunchSite('${escapeHtml(site.id)}')">Remove</button>` : ""}
+</div>
 <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
   <button id="hourly-btn-${escapeHtml(site.id)}" type="button" class="secondary-btn" onclick="toggleHourlyWind('${escapeHtml(site.id)}', ${Number(site.latitude)}, ${Number(site.longitude)})">Hourly</button>
   <button id="forecast7-btn-${escapeHtml(site.id)}" type="button" class="secondary-btn forecast-toggle-btn" onclick="loadSevenDayForecast('${escapeHtml(site.id)}', ${Number(site.latitude)}, ${Number(site.longitude)}, 'forecast7-${escapeHtml(site.id)}')">7-Day Wind &amp; Weather</button>
 </div>
 <div id="forecast7-${escapeHtml(site.id)}" class="site-forecast-drawer hidden" style="margin-top:8px;"></div>
 <div id="hourly-${escapeHtml(site.id)}" class="site-forecast-drawer hidden" style="margin-top:8px;"></div>
-
-
 
            </div>
           </div>
@@ -1494,11 +1492,9 @@ if (btn) btn.textContent = "Back";
             const spd = Math.round(speeds[idx] ?? 0);
             const gst = Math.round(gusts[idx] ?? 0);
             const deg = Math.round(dirs[idx] ?? 0);
-                            return `<div class="hourly-row">
-                  <span>${escapeHtml(label)}</span>
-                  <span>${spd} mph (gust ${gst})</span>
-                  <span>${deg}°</span>
-                </div>`;
+const dirLabel = typeof getCompassDir === "function" ? getCompassDir(deg) : `${deg}°`;
+return `<div class="hourly-row"><span>${escapeHtml(label)}</span><span>${spd} mph (gust ${gst})</span><span>${escapeHtml(dirLabel)} (${deg}°)</span></div>`;
+
 
           }).join("");
 
