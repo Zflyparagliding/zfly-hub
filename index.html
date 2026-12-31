@@ -958,7 +958,7 @@ body:has(#hubShell:not(.hidden))::before {
 <!-- Multi-select email toolbar -->
 <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; margin:10px 0; flex-wrap:wrap;">
   <label style="display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer;">
-    <input type="checkbox" id="adminSelectAll" onchange="toggleAllAdminEmails(this.checked)" />
+    <input type="checkbox" id="rosterSelectAll" onchange="toggleSelectAllRosterEmails(this.checked)" />
     Select all
   </label>
   <button id="adminEmailSelectedBtn" type="button" class="secondary" onclick="emailSelectedAdminRoster()" disabled>
